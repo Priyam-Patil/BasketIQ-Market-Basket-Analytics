@@ -135,8 +135,20 @@ def _display_rules(result, identity, matrix):
     st.subheader("Association rules")
     cards = st.columns(5)
     values = [f"{len(rules):,}", f'{rules["lift"].max():.3f}' if len(rules) else "—", f'{rules["confidence"].max():.2%}' if len(rules) else "—", f'{rules["confidence"].mean():.2%}' if len(rules) else "—", f'{rules["lift"].mean():.3f}' if len(rules) else "—"]
-    for card, label, value in zip(cards, ("Discovered rules", "Highest lift", "Highest confidence", "Average confidence", "Average lift"), values):
-        card.metric(label, value, border=True)
+    metric_help = (
+        "Directed product relationships that meet the applied confidence and lift thresholds.",
+        "Largest lift among all rules meeting the applied thresholds.",
+        "Largest share of baskets containing the starting products that also contain the associated products.",
+        "Mean confidence across the complete set of rules meeting the applied thresholds.",
+        "Mean lift across the complete set of rules meeting the applied thresholds.",
+    )
+    for card, label, value, help_text in zip(
+        cards,
+        ("Discovered rules", "Highest lift", "Highest confidence", "Average confidence", "Average lift"),
+        values,
+        metric_help,
+    ):
+        card.metric(label, value, border=True, help=help_text)
     with st.expander("How to read these metrics"):
         st.write("Support is the proportion of baskets containing every product in the rule. Confidence is the proportion of antecedent baskets that also contain the consequent. Lift is confidence divided by consequent support: above 1 indicates positive association, 1 indicates independence under measured frequencies, and below 1 indicates negative association. Leverage compares observed and expected joint support. Conviction measures directional deviation from independence and can be infinite at 100% confidence. Association does not establish causation and is not a guaranteed prediction.")
     if rules.empty:
@@ -152,6 +164,22 @@ def _display_rules(result, identity, matrix):
         product = _persisted_select("Find a product", [None, *sorted(matrix.columns)], widget_key=f"product_{identity}", default=None, persist_key=f"product_{identity}", format_func=lambda value: "All products" if value is None else value, placeholder="All products")
     with n_col:
         rule_n = _persistent_input("Top N rules shown", f"rule_n_{identity}", min(10, len(rules)), f"rule_n_{identity}", min_value=1, max_value=min(100, len(rules)), step=1)
+    def reset_rule_filters():
+        defaults = {
+            f"sort_{identity}": "Lift",
+            f"product_{identity}": None,
+            f"rule_n_{identity}": min(10, len(rules)),
+        }
+        for widget_key, value in defaults.items():
+            st.session_state[widget_key] = value
+            st.session_state[f"basketiq_control_{widget_key}"] = value
+
+    st.button(
+        "Reset display filters",
+        key=f"reset_rule_filters_{identity}",
+        help="Restore lift ranking, show all products, and return to the default row limit.",
+        on_click=reset_rule_filters,
+    )
     selected_all = select_rules(rules, sort_by=sort_by, top_n=None, product=product)
     selected = selected_all.head(rule_n)
     st.caption(f"{len(rules):,} rules met analytical thresholds · {len(selected_all):,} match the product filter · {len(selected):,} displayed. KPIs describe the complete discovered set.")
@@ -203,15 +231,24 @@ def show_mining(matrix, section="all") -> None:
     support_key, confidence_key, lift_key, length_key = (f"support_{identity}", f"confidence_{identity}", f"lift_{identity}", f"length_{identity}")
     length_default = min(3, len(matrix.columns))
     with support_col:
-        support = _persistent_input("Minimum support (%)", support_key, 2.0, support_key, min_value=0.5, max_value=100.0, step=0.5) / 100
+        support = _persistent_input("Minimum support (%)", support_key, 2.0, support_key, min_value=0.5, max_value=100.0, step=0.5,
+                                    help="Share of all baskets that must contain a product combination. Lower values find less common patterns and can require more computation.") / 100
     with confidence_col:
-        confidence = _persistent_input("Minimum confidence (%)", confidence_key, 30.0, confidence_key, min_value=0.0, max_value=100.0, step=5.0) / 100
+        confidence = _persistent_input("Minimum confidence (%)", confidence_key, 30.0, confidence_key, min_value=0.0, max_value=100.0, step=5.0,
+                                       help="Among baskets containing the starting products, the minimum share that must also contain the associated products.") / 100
     with lift_col:
-        lift = _persistent_input("Minimum lift", lift_key, 1.0, lift_key, min_value=0.0, step=0.1)
+        lift = _persistent_input("Minimum lift", lift_key, 1.0, lift_key, min_value=0.0, step=0.1,
+                                 help="Lift above 1 indicates the products appear together more often than their independent basket rates would suggest.")
     with length_col:
-        length = _persistent_input("Maximum itemset length", length_key, length_default, length_key, min_value=1, max_value=min(DEFAULT_MINING_LIMITS.max_length, len(matrix.columns)), step=1)
+        length = _persistent_input("Maximum itemset length", length_key, length_default, length_key, min_value=1, max_value=min(DEFAULT_MINING_LIMITS.max_length, len(matrix.columns)), step=1,
+                                   help="Maximum number of distinct products considered in one combination. Larger values can substantially increase computation.")
     pending = (support, confidence, lift, length)
     st.session_state["basketiq_pending"] = pending
+    required_baskets = math.ceil(support * len(matrix))
+    st.caption(
+        f"Dataset-aware starting point: {support:.2%} support requires at least {required_baskets:,} "
+        f"of {len(matrix):,} baskets per combination. Adjust the threshold to broaden or narrow the patterns."
+    )
     st.caption("Computational safeguards reject unsafe candidate workloads without sampling or truncating results.")
     if st.button("Run Analysis", key=f"run_mining_{identity}", type="primary", icon=":material/play_arrow:"):
         st.session_state.pop("basketiq_mining_result", None)

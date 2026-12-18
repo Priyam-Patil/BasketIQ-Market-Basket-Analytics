@@ -28,8 +28,9 @@ from src.visualization import (
 
 def _metric_row(items):
     cols = st.columns(len(items))
-    for col, (label, value) in zip(cols, items):
-        col.metric(label, value, border=True)
+    for col, item in zip(cols, items):
+        label, value, *help_text = item
+        col.metric(label, value, border=True, help=help_text[0] if help_text else None)
 
 
 def _section_title(title, description=None):
@@ -47,16 +48,16 @@ def render_overview(bundle):
     metrics = bundle.eda.metrics
     st.caption(f"Current dataset · {bundle.filename} · {metrics.total_transactions:,} baskets ready")
     _metric_row([
-        ("Transactions", f"{metrics.total_transactions:,}"),
-        ("Unique products", f"{metrics.unique_products:,}"),
-        ("Product records", f"{metrics.transaction_product_records:,}"),
-        ("Average basket", f"{metrics.average_basket_size:.2f}"),
+        ("Transactions", f"{metrics.total_transactions:,}", "Distinct baskets remaining after data cleaning."),
+        ("Unique products", f"{metrics.unique_products:,}", "Distinct product labels in the selected dataset after cleaning."),
+        ("Product records", f"{metrics.transaction_product_records:,}", "Distinct transaction and product pairs; duplicate pairs count once."),
+        ("Average basket", f"{metrics.average_basket_size:.2f}", "Average number of distinct products per transaction."),
     ])
     _metric_row([
-        ("Multi-product baskets", f"{metrics.multi_product_percentage:.1f}%"),
-        ("Frequent itemsets", f"{len(st.session_state['basketiq_mining_result'].itemsets):,}" if st.session_state.get("basketiq_mining_result") else "Not analyzed"),
-        ("Association rules", f"{len(st.session_state['basketiq_mining_result'].rules):,}" if st.session_state.get("basketiq_mining_result") else "Not analyzed"),
-        ("Highest lift", f"{st.session_state['basketiq_mining_result'].rules['lift'].max():.2f}" if st.session_state.get("basketiq_mining_result") and not st.session_state['basketiq_mining_result'].rules.empty else ("No rules" if st.session_state.get("basketiq_mining_result") else "Not analyzed")),
+        ("Multi-product baskets", f"{metrics.multi_product_percentage:.1f}%", "Share of transactions containing at least two distinct products."),
+        ("Frequent itemsets", f"{len(st.session_state['basketiq_mining_result'].itemsets):,}" if st.session_state.get("basketiq_mining_result") else "Not analyzed", "Product combinations meeting the applied support and length settings."),
+        ("Association rules", f"{len(st.session_state['basketiq_mining_result'].rules):,}" if st.session_state.get("basketiq_mining_result") else "Not analyzed", "Directed product relationships meeting the applied mining thresholds."),
+        ("Highest lift", f"{st.session_state['basketiq_mining_result'].rules['lift'].max():.2f}" if st.session_state.get("basketiq_mining_result") and not st.session_state['basketiq_mining_result'].rules.empty else ("No rules" if st.session_state.get("basketiq_mining_result") else "Not analyzed"), "Highest lift among the currently applied association rules; values above 1 indicate positive association."),
     ])
     _section_title("Shopping patterns", "Transaction frequency reflects unique baskets, not units sold or revenue.")
     left, right = st.columns([1.35, 1])
@@ -161,7 +162,12 @@ def render_eda(bundle):
         empty_state("EDA is not available", "Select a dataset with valid transactions to calculate basket metrics.")
         return
     result, metrics = bundle.eda, bundle.eda.metrics
-    _metric_row([("Transactions", f"{metrics.total_transactions:,}"), ("Unique products", f"{metrics.unique_products:,}"), ("Product records", f"{metrics.transaction_product_records:,}"), ("Average basket", f"{metrics.average_basket_size:.2f}")])
+    _metric_row([
+        ("Transactions", f"{metrics.total_transactions:,}", "Distinct baskets remaining after data cleaning."),
+        ("Unique products", f"{metrics.unique_products:,}", "Distinct product labels in the selected dataset after cleaning."),
+        ("Product records", f"{metrics.transaction_product_records:,}", "Distinct transaction and product pairs; duplicate pairs count once."),
+        ("Average basket", f"{metrics.average_basket_size:.2f}", "Average number of distinct products per transaction."),
+    ])
     st.caption(f"Median basket size: {metrics.median_basket_size:g} products · Most purchased: {metrics.most_frequent_product or '—'} · Multi-product baskets: {metrics.multi_product_percentage:.1f}%")
     identity = hashlib.sha256(repr(st.session_state.get("basketiq_dataset")).encode()).hexdigest()
     top_key = f"eda_top_n_{identity}"

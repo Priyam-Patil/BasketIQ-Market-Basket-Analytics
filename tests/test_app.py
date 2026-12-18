@@ -550,6 +550,61 @@ def test_rule_filters_sort_and_top_n_do_not_rerun_mining(monkeypatch):
     assert {metric.label:metric.value for metric in app.metric}["Discovered rules"]=="8"
 
 
+def test_rule_display_filters_reset_without_remining(monkeypatch):
+    from src import mining_ui
+    app = mining_app()
+    run_mining(app)
+    select_page(app, "Association Rules")
+    result = app.session_state["basketiq_mining_result"]
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Resetting display filters must not rerun Apriori")
+
+    monkeypatch.setattr(mining_ui, "run_association_analysis", forbidden)
+    next(widget for widget in app.selectbox if widget.label == "Rank rules by").select("Confidence").run()
+    next(widget for widget in app.selectbox if widget.label == "Find a product").select("Stand").run()
+    input_by_label(app, "Top N rules shown").set_value(2).run()
+    app.button(key=next(button.key for button in app.button if button.label == "Reset display filters")).click().run()
+
+    assert not app.exception
+    assert app.selectbox(key=next(widget.key for widget in app.selectbox if widget.label == "Rank rules by")).value == "Lift"
+    assert app.selectbox(key=next(widget.key for widget in app.selectbox if widget.label == "Find a product")).value is None
+    assert input_by_label(app, "Top N rules shown").value == min(10, len(result.rules))
+    assert app.session_state["basketiq_mining_result"] is result
+
+
+def test_recommendation_filters_reset_to_defaults():
+    app = mining_app()
+    run_mining(app)
+    select_page(app, "Business Insights")
+    result = app.session_state["basketiq_mining_result"]
+    app.selectbox(key="insight_rank").select("Lift").run()
+    app.selectbox(key="insight_product_Cross-selling").select("Cable").run()
+    app.selectbox(key="insight_category").select("Bundles").run()
+    app.button(key="insight_reset_filters").click().run()
+
+    assert not app.exception
+    assert app.selectbox(key="insight_category").value == "Cross-selling"
+    assert app.selectbox(key="insight_rank").value == "Support"
+    assert app.selectbox(key="insight_product_Cross-selling").value is None
+    assert app.session_state["basketiq_mining_result"] is result
+    assert any("Reset recommendation filters" == button.label for button in app.button)
+
+
+def test_metric_descriptions_and_dataset_size_support_guidance():
+    app = mining_app()
+    select_page(app, "Overview")
+    transaction_metric = next(metric for metric in app.metric if metric.label == "Transactions")
+    assert "distinct baskets" in transaction_metric.proto.help.lower()
+    select_page(app, "Frequent Itemsets")
+    caption = " ".join(item.value for item in app.caption)
+    assert "support requires at least" in caption
+    assert "of 5 baskets" in caption
+    assert all(widget.proto.help for widget in app.number_input if widget.label in {
+        "Minimum support (%)", "Minimum confidence (%)", "Minimum lift", "Maximum itemset length"
+    })
+
+
 def test_mining_dataset_replacement_switching_and_mapping_clear_results():
     app=mining_app()
     run_mining(app)

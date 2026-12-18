@@ -91,6 +91,22 @@ def _opportunities(rows):
     limit = max(1, min(20, len(matches)))
     n = limit_col.number_input("Top N", min_value=1, max_value=limit, value=min(3, limit),
                                disabled=not matches, key=f"insight_top_{limit}")
+
+    def reset_insight_filters():
+        st.session_state["insight_category"] = CATEGORIES[0]
+        st.session_state["insight_rank"] = "Support"
+        for key in list(st.session_state):
+            if key.startswith("insight_product_"):
+                st.session_state[key] = None
+            elif key.startswith("insight_top_"):
+                st.session_state[key] = 3
+
+    st.button(
+        "Reset recommendation filters",
+        key="insight_reset_filters",
+        help="Return to the first recommendation category, all products, support ranking, and the default card count.",
+        on_click=reset_insight_filters,
+    )
     if not matches:
         st.info("No matching experiments in this category. Try another category or clear the product filter.")
         return
