@@ -24,7 +24,7 @@ paddingBottom = "1.3rem"
 gatherUsageStats = false
 
 [client]
-toolbarMode = "minimal"
+toolbarMode = "viewer"
 
 [server]
 maxUploadSize = 20
