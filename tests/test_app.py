@@ -591,6 +591,17 @@ def test_recommendation_filters_reset_to_defaults():
     assert any("Reset recommendation filters" == button.label for button in app.button)
 
 
+def test_reset_recommendations_respects_small_result_limit():
+    app = mining_app()
+    run_mining(app)
+    select_page(app, "Business Insights")
+    assert input_by_label(app, "Top N").max == 2
+    input_by_label(app, "Top N").set_value(1).run()
+    app.button(key="insight_reset_filters").click().run()
+    assert not app.exception
+    assert input_by_label(app, "Top N").value == 2
+
+
 def test_metric_descriptions_and_dataset_size_support_guidance():
     app = mining_app()
     select_page(app, "Overview")

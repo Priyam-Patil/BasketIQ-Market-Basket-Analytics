@@ -11,11 +11,11 @@ html,body,[data-testid="stApp"]{font-family:Inter,"Segoe UI",Arial,sans-serif;co
 [data-testid="stLogo"]{height:auto;max-height:62px;width:225px;object-fit:contain;object-position:left}
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"]{font-size:.78rem}
 [data-testid="stSidebar"] [role="radiogroup"]{gap:5px;margin-block:.15rem .45rem}
-[data-testid="stSidebar"] [role="radiogroup"] label{padding:.34rem .58rem;border-radius:9px;min-height:36px;margin:0;transition:background .18s ease,color .18s ease,box-shadow .18s ease}
+[data-testid="stSidebar"] [role="radiogroup"] label{width:100%;box-sizing:border-box;padding:.38rem .58rem;border-radius:9px;min-height:38px;margin:0}
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){background:#E7F4F1;color:var(--biq-teal);font-weight:600}
 [data-testid="stSidebar"] [role="radiogroup"] label:hover{background:#F1F5F9}
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){box-shadow:inset 3px 0 0 var(--biq-teal)}
-[data-testid="stSidebar"] [role="radiogroup"] label:focus-within{outline:2px solid var(--biq-blue);outline-offset:2px}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:focus-visible){outline:2px solid var(--biq-blue);outline-offset:2px}
 [data-testid="stSidebar"] [data-testid="stLogo"]{margin-bottom:.25rem}
 .biq-heading{padding:0 0 1.4rem;border-bottom:1px solid var(--biq-border);margin-bottom:1.1rem}
 .biq-eyebrow{font-size:.7rem;letter-spacing:.16em;font-weight:750;color:var(--biq-teal);text-transform:uppercase;margin-bottom:.55rem}
@@ -56,9 +56,34 @@ html,body,[data-testid="stApp"]{font-family:Inter,"Segoe UI",Arial,sans-serif;co
 [data-testid="stMetric"]{background:linear-gradient(145deg,#fff 70%,#f4faf9);border:1px solid var(--biq-border);border-top:3px solid var(--biq-teal);border-radius:15px;padding:1rem 1.1rem;box-shadow:var(--biq-shadow);min-height:112px;transition:box-shadow .16s ease}
 [data-testid="stColumn"]:nth-child(2) [data-testid="stMetric"]{border-top-color:var(--biq-blue)}
 [data-testid="stColumn"]:nth-child(3) [data-testid="stMetric"]{border-top-color:var(--biq-violet)}
-[data-testid="stColumn"]:nth-child(4) [data-testid="stMetric"]{border-top-color:var(--biq-amber);background:linear-gradient(145deg,#fff 70%,#fffbeb)}
-[data-testid="stMetricLabel"]{color:#526277;font-size:.76rem;white-space:normal}
-[data-testid="stMetricValue"]{font-size:clamp(1.35rem,2vw,1.9rem);font-weight:700;letter-spacing:-.025em}
+[data-testid="stColumn"]:nth-child(4) [data-testid="stMetric"]{border-top-color:var(--biq-amber)}
+/* Streamlit truncates metric text inside a nested markdown element. */
+[data-testid="stMetricLabel"] { height:auto; color:var(--biq-muted); }
+[data-testid="stMetricLabel"] p,
+[data-testid="stMetricValue"] p {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+}
+[data-testid="stMetricLabel"] p { font-size:.86rem; font-weight:550; }
+[data-testid="stTooltipIcon"] button svg,
+[data-testid="stExpandSidebarButton"],
+[data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"],
+button[aria-label="Collapse sidebar"] { color:var(--biq-muted) !important; }
+[data-testid="stTooltipIcon"] button:is(:hover,:focus-visible) svg { color:var(--biq-teal); }
+/* Streamlit paints the tooltip surface on the content inside the popup. */
+[role="tooltip"] [data-testid="stTooltipContent"] {
+    background:var(--biq-card);
+    color:var(--biq-text);
+    border:1px solid var(--biq-border);
+    box-shadow:var(--biq-shadow);
+}
+[data-testid="stMetricValue"] p {
+    font-size:clamp(1.35rem,2vw,1.85rem);
+    font-weight:700;
+    letter-spacing:-.025em;
+}
 [data-testid="stMain"] [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]){flex-wrap:wrap}
 [data-testid="stMain"] [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"])>[data-testid="stColumn"]{min-width:150px;flex:1 1 150px}
 h2,h3{letter-spacing:-.02em}h2{font-size:1.45rem}h3{font-size:1.15rem}
@@ -115,7 +140,7 @@ button:focus-visible,input:focus-visible,[role="tab"]:focus-visible{outline:3px 
 .biq-heading{border:0;margin:0 0 1rem;padding:0}
 .biq-heading h1{color:var(--biq-text)}
 [data-testid="stMetric"]{transition:box-shadow .18s ease,border-color .18s ease}
-[data-testid="stMetric"]:hover{box-shadow:var(--biq-shadow-hover);border-color:#CBD5E1}
+[data-testid="stMetric"]:hover{box-shadow:var(--biq-shadow-hover)}
 [data-testid="stTabs"] [role="tab"]{font-weight:550}
 [data-testid="stDataFrame"]{border-radius:10px;overflow:hidden}
 [data-testid="stAlert"]{border-radius:10px}
@@ -126,7 +151,6 @@ button:focus-visible,input:focus-visible,[role="tab"]:focus-visible{outline:3px 
 [data-testid="stDownloadButton"] button:hover{border-color:var(--biq-teal);color:var(--biq-teal);background:#F0FDFA}
 [data-testid="stPlotlyChart"]{padding:.5rem;border-radius:16px}
 [data-testid="stDataFrame"]{box-shadow:var(--biq-shadow)}
-[data-testid="stSidebar"] [role="radiogroup"] label:focus-within{outline:2px solid var(--biq-blue);outline-offset:2px}
 .biq-opportunity{box-shadow:var(--biq-shadow);transition:box-shadow .16s ease}
 .biq-opportunity:hover{box-shadow:var(--biq-shadow-hover)}
 @media(prefers-reduced-motion:reduce){[data-testid="stMetric"],.biq-opportunity,[data-testid="stButton"] button{transition:none!important;transform:none!important}}
@@ -140,7 +164,6 @@ button:focus-visible,input:focus-visible,[role="tab"]:focus-visible{outline:3px 
 .biq-action-categories span{color:var(--biq-teal);font-weight:650;font-size:.82rem;white-space:nowrap}
 .biq-action-categories small{grid-column:1/-1;color:#526277;font-size:.8rem;line-height:1.45}
 [data-testid="stSidebar"] [role="radiogroup"]{gap:5px!important;margin-block:.1rem .3rem!important}
-[data-testid="stSidebar"] [role="radiogroup"] label{min-height:38px;padding:.38rem .58rem}
 [data-testid="stSidebar"] [data-testid="stFileUploader"]{margin-top:.2rem}
 [data-testid="stSidebar"] [data-testid="stExpander"]{margin-top:.35rem}
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] hr{margin:.35rem 0}
@@ -325,6 +348,28 @@ button:focus-visible,input:focus-visible,[role="tab"]:focus-visible{outline:3px 
     --biq-focus: 0 0 0 3px color-mix(in srgb, var(--biq-blue) 24%, transparent);
 }
 
+/* Match native select fields, popup options and indicators to the active palette. */
+[data-testid="stSelectbox"] [role="group"],
+[role="listbox"], [role="option"] {
+    color: var(--biq-text);
+    background-color: var(--biq-card);
+    border-color: var(--biq-border);
+}
+[data-testid="stSelectbox"] [role="group"] :is(input,button) { color:var(--biq-text); }
+[data-testid="stSelectbox"] input::placeholder { color:var(--biq-muted); opacity:1; }
+[role="option"]:is(:hover,[data-focused],[aria-selected="true"]) {
+    background-color: color-mix(in srgb,var(--biq-teal) 13%,var(--biq-card));
+}
+.biq-summary strong, .biq-facts b { font-variant-numeric:tabular-nums; }
+.biq-summary > div, .biq-action-categories > div, [data-testid="stMetric"] {
+    background:linear-gradient(140deg,var(--biq-card) 54%,color-mix(in srgb,var(--biq-teal) 5%,var(--biq-card)));
+}
+@media (max-width:540px) {
+    [data-testid="stMetric"] { padding:.8rem; }
+    [data-testid="stMetricLabel"] { min-height:2.3rem; align-items:flex-start; }
+    [data-testid="stMetricValue"] p { font-size:1.28rem; }
+}
+
 @keyframes biq-content-enter {
     from { opacity: .72; }
     to { opacity: 1; }
@@ -351,6 +396,9 @@ button:focus-visible,input:focus-visible,[role="tab"]:focus-visible{outline:3px 
 [role="tab"] ,
 .biq-dataset,
 .biq-empty,
+.biq-summary > div,
+[data-testid="stSelectbox"] [role="group"],
+[role="option"],
 .biq-opportunity,
 .biq-action-categories > div {
     transition:
@@ -375,6 +423,7 @@ button:focus-visible,input:focus-visible,[role="tab"]:focus-visible{outline:3px 
     border-color: color-mix(in srgb, var(--biq-teal) 32%, var(--biq-border));
 }
 
+[data-testid="stSelectbox"] [role="group"]:focus-within,
 [data-baseweb="select"] > div:focus-within,
 [data-testid="stNumberInput"] input:focus-visible,
 [data-testid="stTextInput"] input:focus-visible,

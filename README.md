@@ -59,6 +59,22 @@ The platform helps businesses understand customer buying behavior, identify freq
 | Deployment | Streamlit Community Cloud |
 | Version Control | Git, GitHub |
 
+## Screenshots
+
+| Light mode | Dark mode |
+|---|---|
+| ![Overview in light mode](docs/screenshots/light-overview.png) | ![Overview in dark mode](docs/screenshots/dark-overview.png) |
+
+## Sample dataset and attribution
+
+The optional Groceries sample is distributed with **arules** by Michael Hahsler, Kurt Hornik and Thomas Reutterer. The repository includes the [dataset notes](data/README.md), [provenance](data/provenance.json), [source material](data/source/) and [GPL-3 license](data/LICENSE-GPL-3.0.txt). Retain these materials when redistributing the bundled data. The dataset license does not grant a license for the application code.
+
+Requested citation: Hahsler, Hornik and Reutterer (2006), *Implications of probabilistic data modeling for mining association rules*, in *From Data and Information Analysis to Knowledge Engineering*, pp. 598–605, Springer. See the [upstream dataset documentation](https://mhahsler.r-universe.dev/arules/doc/page/Groceries).
+
+## Testing
+
+Run `python -m pytest -q` in the project environment. The latest local audit passed **245 tests**. Browser verification covered dataset selection, analysis, downloads, and independent sessions.
+
 ## Business Applications
 
 - Customer purchasing behavior analysis.

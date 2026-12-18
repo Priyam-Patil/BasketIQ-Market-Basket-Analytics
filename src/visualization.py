@@ -52,8 +52,14 @@ def _chart_height(count=0, *, row_height=34, minimum=360, maximum=900):
     return max(minimum, min(maximum, 210 + row_height * max(0, int(count))))
 
 
-def _tick_labels(values, limit=42):
-    return [name if len(str(name)) <= limit else str(name)[:limit - 1] + "…" for name in values]
+def _tick_labels(values, limit=21):
+    """Bound label width on narrow charts. Hover still identifies the full category."""
+    # Keep distinguishing suffixes such as a second product or a model number.
+    tail = limit // 2
+    return [
+        escape(name if len(name) <= limit else name[:limit - tail - 1] + "…" + name[-tail:])
+        for name in values
+    ]
 
 
 def _count_axis(values):
@@ -99,14 +105,15 @@ def _style(figure: go.Figure, title: str, *, height: int = 400, empty_text="No t
     grid = "#334155" if dark else "#E2E8F0"
     border = "#475569" if dark else "#CBD5E1"
     figure.update_layout(
-        title=dict(text=title, x=0, xanchor="left", y=.98, yanchor="top", font=dict(size=15, color=text)),
+        title=dict(text=title, x=.025, xanchor="left", xref="container", y=.975, yanchor="top",
+                   font=dict(size=15, color=text, weight=600)),
         template="plotly_dark" if dark else "plotly_white", height=height,
         margin=dict(l=18, r=42, t=54, b=48), font=dict(size=12, family="Inter, Segoe UI, Arial, sans-serif", color=text),
         colorway=_chart_colors(len(CHART_COLORS)), paper_bgcolor=bg, plot_bgcolor=bg,
-        dragmode=False, showlegend=False, bargap=.24,
+        dragmode=False, showlegend=False, bargap=.24, barcornerradius=4,
         hoverlabel=dict(namelength=-1, bgcolor="#263449" if dark else "#FFFFFF", bordercolor=border, font=dict(color=text, size=12)),
     )
-    figure.update_xaxes(fixedrange=True, gridcolor=grid, zerolinecolor=border, linecolor=border, tickfont=dict(color=muted), title_font=dict(color=muted))
+    figure.update_xaxes(fixedrange=True, gridcolor=grid, griddash="dot", zerolinecolor=border, linecolor=border, tickfont=dict(color=muted), title_font=dict(color=muted))
     figure.update_yaxes(fixedrange=True, gridcolor=grid, zerolinecolor=border, linecolor=border, tickfont=dict(color=muted), title_font=dict(color=muted))
     if not figure.data:
         figure.add_annotation(text=empty_text, x=0.5, y=0.5, xref="paper", yref="paper", showarrow=False)
@@ -153,7 +160,7 @@ def product_penetration_chart(statistics: pd.DataFrame, top_n: int = 10) -> go.F
             marker_color=_chart_colors(len(selected)),
             marker_line_color=_accent("#FFFFFF", "#1E293B"), marker_line_width=.7,
             customdata=selected[["transaction_count"]].to_numpy(),
-            text=percentages, texttemplate="%{x:.1f}%", textposition="auto", cliponaxis=False,
+            text=percentages, texttemplate="%{x:.1f}%", textposition="outside", cliponaxis=False,
             textfont=dict(size=11, color=_accent("#334155", "#E2E8F0")),
             hovertemplate="%{y}<br>Penetration: %{x:.2f}%<br>Transactions: %{customdata[0]:,.0f}<extra></extra>",
         )
@@ -212,7 +219,7 @@ def basket_type_chart(types: pd.DataFrame) -> go.Figure:
             textfont=dict(size=12),
             hovertemplate="%{label}<br>Transactions: %{value:,.0f}<br>Share: %{percent:.2%}<extra></extra>",
         )
-    return _style(figure, "Single-product versus multi-product baskets")
+    return _style(figure, "Single vs. multi-product baskets")
 
 
 def _mining_style(figure, title, height=400):
@@ -239,16 +246,20 @@ def _horizontal_results(data, value, label, title, *, percentage=False, color=TE
             textfont=dict(size=11, color=_accent("#334155", "#E2E8F0")),
             hovertemplate="%{y}<br>" + value.title() + ": %{x:.2f}" + ("%" if percentage else "") + "<extra></extra>",
         )
-        figure.update_yaxes(tickvals=labels, ticktext=_tick_labels(labels, limit=54))
+        # Keep both sides visible when a long rule would otherwise fill the plot.
+        separator, limit = ("<br>→ ", 19) if len(labels) <= 20 else (" → ", 9)
+        ticks = [separator.join(_tick_labels(name.split(" → ", 1), limit)) for name in labels]
+        figure.update_yaxes(tickvals=labels, ticktext=ticks)
         if percentage:
-            figure.update_xaxes(range=[0, 112], tickformat=".0f")
+            ceiling = min(100, max(values) * 1.18) or 1
+            figure.update_xaxes(range=[0, ceiling], tickformat=".1f" if ceiling < 10 else ".0f", nticks=5)
         elif values:
             figure.update_xaxes(range=[0, max(values) * 1.22 if max(values) else 1])
     figure.update_xaxes(title=value.replace("_", " ").title() + (" (%)" if percentage else ""),
                         rangemode="tozero", ticksuffix="%" if percentage else "")
     figure.update_yaxes(type="category", categoryorder="array", categoryarray=data[label].astype(str).tolist() if not data.empty else [],
                         autorange="reversed", automargin=True, tickfont=dict(size=11))
-    return _mining_style(figure, title, _chart_height(len(data), row_height=34))
+    return _mining_style(figure, title, _chart_height(len(data), row_height=42 if label == "rule_label" else 34))
 
 
 def frequent_itemsets_chart(itemsets, top_n=10):
@@ -263,7 +274,9 @@ def itemset_length_chart(itemsets):
     figure = go.Figure()
     if not itemsets.empty:
         distribution = itemsets.groupby("length").size().sort_index()
-        figure.add_bar(x=distribution.index.tolist(), y=distribution.tolist(), marker_color=BLUE, hovertemplate="Length: %{x}<br>Itemsets: %{y:,.0f}<extra></extra>")
+        figure.add_bar(x=distribution.index.tolist(), y=distribution.tolist(), marker_color=_accent(BLUE, "#60A5FA"),
+                       text=distribution.tolist(), texttemplate="%{y:,.0f}", textposition="outside", cliponaxis=False,
+                       hovertemplate="Length: %{x}<br>Itemsets: %{y:,.0f}<extra></extra>")
     figure.update_xaxes(title="Products per itemset", dtick=1)
     figure.update_yaxes(title="Frequent itemsets", rangemode="tozero",
                         **_count_axis(list(figure.data[0].y) if figure.data else []))
@@ -301,7 +314,7 @@ def rule_scatter_chart(rules, top_n=500):
         )
     figure.update_xaxes(title="Rule support (%)", rangemode="tozero", ticksuffix="%")
     figure.update_yaxes(title="Confidence (%)", range=[0, 100], ticksuffix="%")
-    return _mining_style(figure, "Support versus confidence (color = lift)")
+    return _mining_style(figure, "Support vs. confidence")
 
 
 def association_network_chart(rules, top_n=15, max_nodes=20):
@@ -337,11 +350,19 @@ def association_network_chart(rules, top_n=15, max_nodes=20):
         figure.add_annotation(x=.9*end[0]+.1*start[0], y=.9*end[1]+.1*start[1], ax=.65*end[0]+.35*start[0], ay=.65*end[1]+.35*start[1], xref="x", yref="y", axref="x", ayref="y", showarrow=True, arrowhead=3, arrowwidth=2, arrowcolor=TEAL, text="", hovertext=hover)
     if ordered:
         labels = [display_itemset(node) for node in ordered]
+        captions = ["<br>".join(escape(line) for line in wrap(label, width=11, max_lines=2, placeholder="…"))
+                    for label in labels]
         figure.add_scatter(
             x=[positions[node][0] for node in ordered], y=[positions[node][1] for node in ordered], mode="markers+text",
-            text=[label if len(label) <= 32 else label[:29]+"…" for label in labels], textposition="top center",
-            customdata=labels, hovertemplate="Itemset: %{customdata}<extra></extra>", marker=dict(size=20, color=TEAL, line=dict(color="white", width=2)),
+            text=captions, textfont=dict(size=11),
+            textposition=[
+                ("middle right" if x > .35 else "middle left" if x < -.35
+                 else "bottom center" if y < 0 else "top center")
+                for x, y in (positions[node] for node in ordered)
+            ],
+            customdata=labels, hovertemplate="Itemset: %{customdata}<extra></extra>",
+            marker=dict(size=20, color=_accent(TEAL, "#2DD4BF"), line=dict(color=_accent("#FFFFFF", "#1E293B"), width=2)),
         )
-    figure.update_xaxes(visible=False, range=[-1.5, 1.5])
+    figure.update_xaxes(visible=False, range=[-1.9, 1.9])
     figure.update_yaxes(visible=False, range=[-1.5, 1.5], scaleanchor="x", scaleratio=1)
-    return _mining_style(figure, f"Directed itemset network — {len(chosen)} of {len(rules)} rules shown", 550)
+    return _mining_style(figure, f"Rule network · {len(chosen)} of {len(rules)} shown", 550)

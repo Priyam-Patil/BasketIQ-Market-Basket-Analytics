@@ -117,6 +117,22 @@ def test_chart_product_limits_and_full_long_label_hover():
     assert len(product_frequency_chart(result.product_statistics, 3).data[0].y) == 3
 
 
+def test_long_rule_labels_keep_direction_and_do_not_change_values(mining):
+    from src.visualization import rule_ranking_chart
+
+    rules = mining.rules.head(1).copy()
+    rules["antecedents"] = [frozenset(["Extra long technical product description"])]
+    rules["consequents"] = [frozenset(["Accessory"])]
+    rules["confidence"] = .035
+    chart = rule_ranking_chart(rules, metric="confidence")
+    assert "…" in chart.layout.yaxis.ticktext[0]
+    assert chart.layout.yaxis.ticktext[0].endswith("scription<br>→ Accessory")
+    assert "technical product description" in chart.data[0].y[0]
+    assert chart.data[0].x[0] == pytest.approx(3.5)
+    assert 3.5 < chart.layout.xaxis.range[1] < 5
+    assert chart.layout.xaxis.fixedrange and chart.layout.yaxis.fixedrange
+
+
 def test_basket_bands_are_bounded_without_dropping_transactions():
     distribution = pd.DataFrame({"basket_size": range(1, 202), "transaction_count": [2] * 201, "percentage": [100 / 201] * 201})
     saved = distribution.copy(deep=True)
