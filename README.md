@@ -4,6 +4,8 @@
 
 **Market Basket Analytics** · *Discover Patterns. Unlock Insights.*
 
+**Live demo:** [basketiq.streamlit.app](https://basketiq.streamlit.app/)
+
 BasketIQ turns retail transaction files into an interactive analysis of what people buy together. Start with your own CSV or Excel workbook, check the data, find product combinations, and export evidence for a merchandising decision. An optional groceries dataset is available for learning the workflow.
 
 ## The business problem
@@ -163,8 +165,8 @@ Open the local URL printed by Streamlit. Upload your own dataset or choose **Exp
 
 ## Streamlit Community Cloud
 
-After publication is approved, create a new app in [Streamlit Community Cloud](https://share.streamlit.io/), select the approved repository and branch, and enter `app.py` as the main file. In **Advanced settings**, choose **Python 3.14** to match the tested version. Keep `requirements.txt` and `.streamlit/config.toml` in their repository locations, and keep the bundled dataset and branding assets with the source. The application has no required secrets.
+BasketIQ is deployed on the free [Streamlit Community Cloud](https://share.streamlit.io/) plan from the `main` branch of `Priyam-Patil/Market-Basket-Analysis`, using `app.py` as its entry point and Python 3.14. No secrets are required. Open the [live BasketIQ application](https://basketiq.streamlit.app/).
 
-The pinned dependencies resolved to Linux x86-64 wheels for CPython 3.14. Actual Linux execution remains pending because the local Docker Linux engine is stopped and no general-purpose WSL distribution is available. Deployment will require a startup, upload, analysis, and export smoke test in the Cloud environment. [Official Community Cloud deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+The deployed application was opened in Chrome, the optional bundled dataset loaded, and Apriori analysis completed successfully in the live workspace (122 itemsets and 37 association rules at the default thresholds). The pinned dependencies resolved to Linux x86-64 wheels for CPython 3.14. A separate Linux runtime was not available locally; successful Cloud startup provides a real hosted runtime check. [Official Community Cloud deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
 
 **Developer** · Priyam Patil
