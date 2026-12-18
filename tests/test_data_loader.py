@@ -96,6 +96,16 @@ def test_breadbasket_style_headers_choose_transaction_and_item_not_date_time():
     assert mapping_is_confident(frame, transaction, product)
 
 
+def test_camel_case_product_name_header_is_detected_with_basket_id():
+    frame = pd.DataFrame({
+        "BasketID": ["B1", "B1", "B2", "B2", "B3"],
+        "ProductName": ["Alpha", "Beta", "Alpha", "Beta", "Gamma"],
+    })
+    transaction, product = suggest_columns(frame)
+    assert (transaction, product) == ("BasketID", "ProductName")
+    assert mapping_is_confident(frame, transaction, product)
+
+
 def test_generic_headers_require_explicit_mapping_confirmation():
     frame = pd.DataFrame({"Field A": ["01", "01", "02"], "Field B": ["Cable", "Adapter", "Cable"]})
     transaction, product = suggest_columns(frame)

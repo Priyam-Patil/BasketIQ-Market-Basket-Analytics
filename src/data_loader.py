@@ -176,7 +176,7 @@ def suggest_columns(frame: pd.DataFrame) -> tuple[str | None, str | None]:
     """
     aliases = (
         {"transaction", "transaction_id", "transactionid", "transaction_no", "transactionno", "invoice", "invoice_no", "invoiceno", "order_id", "orderid", "orderid", "order_number", "orderno", "basket_id", "basketid", "receipt_id", "check_id", "ticket_id"},
-        {"product", "item", "item_name", "product_name", "product_title", "description", "sku", "stock_code"},
+        {"product", "productname", "item", "itemname", "item_name", "product_name", "product_title", "description", "sku", "stock_code"},
     )
     if not isinstance(frame, pd.DataFrame) or not frame.columns.is_unique:
         return None, None
