@@ -1,0 +1,37 @@
+{
+  "source_repository": "https://github.com/mhahsler/arules",
+  "source_commit": "e55a278b5ee94e6c5d94c71721f7206566348388",
+  "retrieved_at_utc": "2026-12-17T07:31:53.882217+00:00",
+  "license": "GPL-3.0-only (arules package declaration: GPL-3)",
+  "license_url": "https://www.gnu.org/licenses/gpl-3.0.txt",
+  "source_files": {
+    "Groceries.data": {
+      "url": "https://raw.githubusercontent.com/mhahsler/arules/e55a278b5ee94e6c5d94c71721f7206566348388/data_src/Groceries/Groceries.data",
+      "sha256": "72b386dd752cc0b7395702a60e8165290cc203a88556bf209223f12847c3fdb4"
+    },
+    "Groceries.labels": {
+      "url": "https://raw.githubusercontent.com/mhahsler/arules/e55a278b5ee94e6c5d94c71721f7206566348388/data_src/Groceries/Groceries.labels",
+      "sha256": "f3c3d5c682aeef4298b2f21a380e028eebb77fecb8a34418cc2fc42c3a977994"
+    },
+    "Groceries.R": {
+      "url": "https://raw.githubusercontent.com/mhahsler/arules/e55a278b5ee94e6c5d94c71721f7206566348388/data_src/Groceries/Groceries.R",
+      "sha256": "51eadf0f624b3593274da2b413ac0af3677b8a46cf19a30fc9c04de429144040"
+    },
+    "Groceries.Rd": {
+      "url": "https://raw.githubusercontent.com/mhahsler/arules/e55a278b5ee94e6c5d94c71721f7206566348388/man/Groceries.Rd",
+      "sha256": "a78424bfa1b6da8697b59982d4c276bb5757667f292d9c1eb652c1d28c4162a9"
+    },
+    "DESCRIPTION": {
+      "url": "https://raw.githubusercontent.com/mhahsler/arules/e55a278b5ee94e6c5d94c71721f7206566348388/DESCRIPTION",
+      "sha256": "dc64b0b0584688d6c26fea6d3e4cae94df4c4e4ce96e36358d27ae6533ad1167"
+    }
+  },
+  "conversion": "One-based original matrix row -> transaction_id; each positive quantity -> one row with its exact English product label, matching arules presence/absence transactions. Quantities are not expanded. No baskets merged or split; no label cleaning.",
+  "statistics": {
+    "transactions": 9835,
+    "products": 169,
+    "rows": 43367,
+    "columns": 2
+  },
+  "output_sha256": "19ed50b24a2eec2e2acb65c61b6b2ef65876d84712071d052cf1251b6b19cb66"
+}

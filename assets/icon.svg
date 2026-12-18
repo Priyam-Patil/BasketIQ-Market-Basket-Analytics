@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-label="BasketIQ basket and ascending analytics bars">
+  <rect width="80" height="80" rx="21" fill="#0F766E"/>
+  <path d="M26 31 36 17M44 17l10 14" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <rect x="28" y="46" width="7" height="12" rx="2" fill="#99F6E4"/>
+  <rect x="39" y="38" width="7" height="20" rx="2" fill="#FFFFFF"/>
+  <rect x="50" y="28" width="7" height="30" rx="2" fill="#F59E0B"/>
+  <path d="M17 34h46l-6 29H23z" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linejoin="round"/>
+</svg>

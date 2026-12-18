@@ -1,0 +1,26 @@
+<svg viewBox="0 0 560 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">Basket and product relationship analysis</title>
+  <desc id="desc">Two paired products lead to a four-bar transaction chart.</desc>
+  <defs>
+    <linearGradient id="panel" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e8f5f2"/></linearGradient>
+    <linearGradient id="connection" x1="0" x2="1"><stop stop-color="#0f766e"/><stop offset="1" stop-color="#4f46e5"/></linearGradient>
+  </defs>
+  <rect x="45" y="35" width="470" height="315" rx="25" fill="url(#panel)" stroke="#cbdedb"/>
+  <rect x="76" y="65" width="188" height="245" rx="16" fill="#fff" stroke="#e2e8f0"/>
+  <text x="98" y="99" fill="#64748b" font-size="13" font-family="Segoe UI,Arial">PRODUCT PAIRS</text>
+  <circle cx="118" cy="145" r="19" fill="#ccfbf1"/><path d="M107 146h22l-3 13h-16zM111 139l7-7 7 7" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="222" cy="145" r="19" fill="#ede9fe"/><path d="M212 140h20v15h-20zM216 136h12" fill="none" stroke="#7c3aed" stroke-width="2.5"/>
+  <path d="M142 145h55" stroke="url(#connection)" stroke-width="3" stroke-dasharray="5 5"/>
+  <circle cx="118" cy="207" r="19" fill="#dbeafe"/><path d="M108 210l10-12 10 12v9h-20z" fill="none" stroke="#2563eb" stroke-width="2.4"/>
+  <circle cx="222" cy="207" r="19" fill="#fef3c7"/><path d="M212 201h20v16h-20zM216 197h12" fill="none" stroke="#d97706" stroke-width="2.4"/>
+  <path d="M142 207h55" stroke="url(#connection)" stroke-width="3" stroke-dasharray="5 5"/>
+  <rect x="98" y="257" width="144" height="30" rx="8" fill="#f1f5f9"/><circle cx="113" cy="272" r="4" fill="#0f766e"/><path d="M126 272h92" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+  <rect x="293" y="65" width="190" height="245" rx="16" fill="#fff" stroke="#e2e8f0"/>
+  <text x="316" y="99" fill="#64748b" font-size="13" font-family="Segoe UI,Arial">BASKET PATTERNS</text>
+  <path d="M320 255h137M320 215h137M320 175h137M320 135h137" stroke="#e8eef4"/>
+  <rect x="336" y="211" width="25" height="44" rx="5" fill="#5eead4"/><rect x="372" y="178" width="25" height="77" rx="5" fill="#34d399"/>
+  <rect x="408" y="149" width="25" height="106" rx="5" fill="#818cf8"/><rect x="444" y="119" width="25" height="136" rx="5" fill="#fbbf24"/>
+  <path d="M323 283h128" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="477" cy="76" r="24" fill="#0f766e"/><path d="M467 79l7 7 14-17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="281" cy="325" r="10" fill="#f59e0b"/><circle cx="503" cy="280" r="6" fill="#0891b2"/><circle cx="56" cy="108" r="7" fill="#7c3aed"/>
+</svg>

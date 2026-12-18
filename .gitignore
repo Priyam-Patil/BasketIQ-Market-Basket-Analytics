@@ -1,0 +1,65 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python and test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Packaging artifacts
+build/
+dist/
+*.egg-info/
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+/secrets.toml
+/credentials.json
+/.netrc
+/.agents/
+/.claude/
+/.codex/
+uploads/
+data/uploads/
+outputs/private-uploads/
+.vscode/
+.idea/
+.python-version
+
+# Temporary files and operating system metadata
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Generated exports (retain the directory placeholder)
+basketiq-*.csv
+basketiq-*.xlsx
+basketiq-*.pdf
+outputs/*
+!outputs/.gitkeep
+
+# Local UI verification artifacts and development-only browser tooling
+outputs/ui-verification/
+outputs/browser-tools/
+playwright-report/
+test-results/
