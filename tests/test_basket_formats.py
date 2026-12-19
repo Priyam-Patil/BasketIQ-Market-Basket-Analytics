@@ -126,6 +126,14 @@ def test_headerless_pipe_lists_keep_first_basket():
     assert raw.to_dict("list") == {"transaction_id": ["1", "1", "2", "2"], "product": list("ABCD")}
 
 
+@pytest.mark.parametrize("delimiter", [",", ";", "|", "\t"])
+def test_automatic_delimiters_preserve_headerless_rows(delimiter):
+    text = delimiter.join(["Tea", "Cake"]) + "\n" + delimiter.join(["Tea", "Coffee"]) + "\n" + "Milk\n"
+    raw, layout = fmt.read_csv_layout(text.encode(), "Automatic", row_separator="Automatic")
+    assert layout == fmt.ROWS
+    assert raw.groupby("transaction_id", sort=False).product.agg(list).tolist() == [["Tea", "Cake"], ["Tea", "Coffee"], ["Milk"]]
+
+
 def test_ambiguous_wide_metadata_requires_review():
     app = workspace()
     app.file_uploader[0].set_value(("orders.csv", b"ID,Item1,Item2,Region\n001,Tea,Cake,North\n", "text/csv")).run()

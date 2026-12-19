@@ -89,6 +89,22 @@ def _pairs(rows):
 def read_csv_layout(source, encoding, choice=AUTO, row_separator=","):
     """Inspect records before assuming a header. Never pad ragged rows into a dense table."""
     text = decode_csv(source, encoding=encoding)
+    if row_separator == "Automatic":
+        sample = text[:65536].splitlines()[:100]
+        scores = {}
+        for delimiter in (",", ";", "\t", "|"):
+            counts = [line.count(delimiter) for line in sample if line.strip()]
+            scores[delimiter] = (sum(count > 0 for count in counts), sum(counts))
+        best = max(scores.values(), default=(0, 0))
+        winners = [delimiter for delimiter, score in scores.items() if score == best and score != (0, 0)]
+        if not winners:
+            raise DatasetError("Could not identify a CSV delimiter. Choose it in Dataset Settings.")
+        # A consistent/common delimiter scores highest. Ties remain explicit
+        # so arbitrary punctuation is never treated as a field boundary.
+        row_separator = winners[0] if len(winners) == 1 else next(
+            (delimiter for delimiter in winners if delimiter == ","), None)
+        if row_separator is None:
+            raise DatasetError("Could not identify a consistent CSV delimiter. Choose it in Dataset Settings.")
     if row_separator not in SEPARATORS:
         raise DatasetError("Choose a supported basket separator.")
 

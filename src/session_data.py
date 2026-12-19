@@ -56,6 +56,7 @@ def select_dataset_source(source):
     st.session_state.pop(f"transaction_upload_{generation}", None)
     st.session_state["basketiq_upload_generation"] = generation + 1
     st.session_state["dataset_source"] = source
+    st.session_state["basketiq_uploader_in_sidebar"] = source == "sample"
 
 
 def upload_changed():

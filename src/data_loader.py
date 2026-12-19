@@ -4,6 +4,7 @@ import csv
 import io
 import re
 import zipfile
+from openpyxl import load_workbook
 from pathlib import Path
 from typing import BinaryIO
 
@@ -12,8 +13,11 @@ import pandas as pd
 
 SAMPLE_PATH = Path(__file__).resolve().parents[1] / "data" / "groceries.csv"
 MAX_UPLOAD_BYTES = 40 * 1024 * 1024
-ENCODINGS = ("utf-8-sig", "utf-16", "cp1252")
-MAX_EXCEL_ROWS = 250_000
+AUTO_ENCODING = "Automatic"
+ENCODINGS = (AUTO_ENCODING, "utf-8-sig", "utf-16", "cp1252", "latin-1")
+MAX_EXCEL_ROWS = 600_000
+MAX_EXCEL_CELLS = 5_000_000
+MAX_EXCEL_EXPANDED_BYTES = 256 * 1024 * 1024
 
 
 class DatasetError(ValueError):
@@ -23,12 +27,13 @@ class DatasetError(ValueError):
 def read_uploaded_csv(
     source: bytes | BinaryIO,
     filename: str | None = None,
-    encoding: str = "utf-8-sig",
+    encoding: str = AUTO_ENCODING,
 ) -> pd.DataFrame:
     """Read a comma-separated CSV, retaining text IDs, blanks, and literal NA.
 
-    Streams are rewound so repeat reads work after a Streamlit rerun. Encodings
-    are selected explicitly; no lossy decoding or silent encoding guessing occurs.
+    Streams are rewound so repeat reads work after a Streamlit rerun. Automatic
+    detection prefers Unicode encodings and uses Windows code pages only when
+    strict decoding and text-safety checks succeed; it never replaces bytes.
     """
     text = decode_csv(source, filename, encoding)
     try:
@@ -56,13 +61,13 @@ def read_uploaded_csv(
     return frame
 
 
-def decode_csv(source, filename=None, encoding="utf-8-sig") -> str:
+def decode_csv(source, filename=None, encoding=AUTO_ENCODING) -> str:
     """Validate upload size, file type and encoding before parsing any CSV layout."""
     name = filename or getattr(source, "name", None)
     if name and Path(name).suffix.lower() != ".csv":
         raise DatasetError("Please upload a .csv file. Excel, JSON, and other formats are not supported.")
     if encoding not in ENCODINGS:
-        raise DatasetError("Unsupported encoding. Choose UTF-8, UTF-16, or Windows-1252.")
+        raise DatasetError("Unsupported encoding. Choose Automatic, UTF-8, UTF-16, Windows-1252, or Latin-1.")
     try:
         if isinstance(source, bytes):
             content = source
@@ -80,10 +85,32 @@ def decode_csv(source, filename=None, encoding="utf-8-sig") -> str:
     # Reject common binary formats even if a file was renamed to .csv.
     if content.startswith((b"PK\x03\x04", b"\xd0\xcf\x11\xe0", b"%PDF", b"\x89PNG", b"\x1f\x8b")):
         raise DatasetError("This file is not a plain-text CSV. Export it as CSV and try again.")
-    try:
-        text = content.decode(encoding)
-    except UnicodeError as exc:
-        raise DatasetError("The file cannot be decoded with the selected encoding. Choose its encoding or save it as UTF-8 CSV.") from exc
+    candidates = ("utf-8-sig", "utf-16", "cp1252", "latin-1") if encoding == AUTO_ENCODING else (encoding,)
+    text = None
+    for candidate in candidates:
+        if candidate == "utf-16" and encoding == AUTO_ENCODING and not content.startswith((b"\xff\xfe", b"\xfe\xff")):
+            continue
+        try:
+            decoded = content.decode(candidate)
+        except UnicodeError:
+            continue
+        if any(ord(char) < 32 and char not in "\t\r\n" for char in decoded):
+            continue
+        # Latin-1 accepts every byte. Avoid calling arbitrary binary data text
+        # by requiring a plausible first record with multiple fields.
+        if candidate == "latin-1":
+            try:
+                first = next(csv.reader(io.StringIO(decoded, newline=""), strict=True), [])
+            except csv.Error:
+                continue
+            if len(first) < 2:
+                continue
+        text = decoded
+        break
+    if text is None:
+        if any(byte == 0 for byte in content):
+            raise DatasetError("The CSV contains binary or corrupted text. Export a plain-text CSV and try again.")
+        raise DatasetError("The file cannot be decoded safely. Choose its encoding or save it as UTF-8 CSV.")
     if not text.strip():
         raise DatasetError("The CSV file is empty. Include a header and transaction rows.")
     if any(ord(char) < 32 and char not in "\t\r\n" for char in text):
@@ -96,11 +123,12 @@ def excel_sheet_names(source: bytes | BinaryIO, filename: str | None = None) -> 
     content = _excel_bytes(source, filename)
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
-            expanded = sum(item.file_size for item in archive.infolist())
-            if expanded > 100 * 1024 * 1024:
-                raise DatasetError("The workbook expands beyond the 100 MB safety limit. Save a smaller workbook and retry.")
-        with pd.ExcelFile(io.BytesIO(content), engine="openpyxl") as workbook:
-            names = list(workbook.sheet_names)
+            _validate_excel_archive(archive)
+        workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+        try:
+            names = list(workbook.sheetnames)
+        finally:
+            workbook.close()
     except DatasetError:
         raise
     except Exception as exc:
@@ -131,22 +159,32 @@ def _excel_bytes(source: bytes | BinaryIO, filename: str | None = None) -> bytes
     return content
 
 
+def _validate_excel_archive(archive):
+    """Bound XLSX expansion, entry count and suspicious compression ratios."""
+    entries = archive.infolist()
+    expanded = sum(item.file_size for item in entries)
+    if len(entries) > 10_000 or expanded > MAX_EXCEL_EXPANDED_BYTES:
+        raise DatasetError("The workbook exceeds the expanded-size safety limit. Save a smaller workbook and retry.")
+    for item in entries:
+        if item.file_size > 0 and (item.compress_size == 0 or item.file_size / item.compress_size > 1_000):
+            raise DatasetError("The workbook contains an unusually compressed component and was rejected for safety.")
+
+
 def read_uploaded_excel(source: bytes | BinaryIO, filename: str | None = None,
                         sheet_name: str | int = 0, *, allow_single=False) -> pd.DataFrame:
     """Read one .xlsx worksheet as text while enforcing workbook resource limits."""
     content = _excel_bytes(source, filename)
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
-            expanded = sum(item.file_size for item in archive.infolist())
-            if expanded > 100 * 1024 * 1024:
-                raise DatasetError("The workbook expands beyond the 100 MB safety limit. Save a smaller workbook and retry.")
-        with pd.ExcelFile(io.BytesIO(content), engine="openpyxl") as workbook:
-            names = workbook.sheet_names
+            _validate_excel_archive(archive)
+        workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+        try:
+            names = workbook.sheetnames
             if isinstance(sheet_name, int) and 0 <= sheet_name < len(names):
                 sheet_name = names[sheet_name]
             if sheet_name not in names:
                 raise DatasetError("The selected worksheet is not in this workbook. Choose an available sheet.")
-            sheet = workbook.book[sheet_name]
+            sheet = workbook[sheet_name]
             # Pandas disambiguates duplicate headers and fills missing ones. Check the originals first.
             first_row = next(sheet.iter_rows(max_row=1, values_only=True), ())
             headers = list(first_row)
@@ -157,14 +195,28 @@ def read_uploaded_excel(source: bytes | BinaryIO, filename: str | None = None,
                 raise DatasetError("Worksheet headers must be nonempty and unique, ignoring case and surrounding spaces.")
             if len(headers) < (1 if allow_single else 2):
                 raise DatasetError("The worksheet needs at least two columns: a transaction identifier and a product.")
-            frame = pd.read_excel(workbook, sheet_name=sheet_name, dtype="string",
-                                  keep_default_na=False, nrows=MAX_EXCEL_ROWS + 1)
+            if sheet.max_row > MAX_EXCEL_ROWS or sheet.max_row * max(1, sheet.max_column) > MAX_EXCEL_CELLS:
+                raise DatasetError("The worksheet exceeds row or cell safety limits. Upload a smaller sheet.")
+            rows = sheet.iter_rows(values_only=True)
+            next(rows, None)
+            columns = [[] for _ in headers]
+            for row_number, row in enumerate(rows, start=2):
+                if row_number > MAX_EXCEL_ROWS + 1:
+                    raise DatasetError("The worksheet exceeds the row safety limit. Upload a smaller sheet.")
+                if any(value is not None and str(value).strip() for value in row[len(headers):]):
+                    raise DatasetError("The worksheet has values beyond its headers. Add headers for those columns or remove the extra cells.")
+                for index, values in enumerate(columns):
+                    value = row[index] if index < len(row) else None
+                    values.append("" if value is None else str(value))
+            frame = pd.DataFrame(dict(zip(map(str, headers), columns)), dtype="string")
+        finally:
+            workbook.close()
     except DatasetError:
         raise
     except Exception as exc:
         raise DatasetError("The selected worksheet is malformed or unreadable. Check its headers and cell formatting.") from exc
-    if len(frame) > MAX_EXCEL_ROWS:
-        raise DatasetError("The worksheet exceeds the 250,000-row safety limit. Upload a smaller sheet.")
+    if len(frame) > MAX_EXCEL_ROWS or len(frame) * max(1, len(frame.columns)) > MAX_EXCEL_CELLS:
+        raise DatasetError("The worksheet exceeds row or cell safety limits. Upload a smaller sheet.")
     headers = [str(column).strip().casefold() for column in frame.columns]
     if len(headers) != len(normalized):
         raise DatasetError("Worksheet headers must be nonempty and unique, ignoring case and surrounding spaces.")
@@ -182,7 +234,7 @@ def suggest_columns(frame: pd.DataFrame) -> tuple[str | None, str | None]:
     """
     aliases = (
         {"transaction", "transaction_id", "transactionid", "transaction_no", "transactionno", "invoice", "invoice_no", "invoiceno", "order_id", "orderid", "orderid", "order_number", "orderno", "basket_id", "basketid", "receipt_id", "check_id", "ticket_id"},
-        {"product", "productname", "item", "itemname", "item_name", "product_name", "product_title", "description", "sku", "stock_code"},
+        {"product", "product_id", "productid", "item", "item_id", "itemid", "itemname", "item_name", "productname", "product_name", "product_title", "description", "sku", "stock_code"},
     )
     if not isinstance(frame, pd.DataFrame) or not frame.columns.is_unique:
         return None, None
@@ -203,7 +255,17 @@ def suggest_columns(frame: pd.DataFrame) -> tuple[str | None, str | None]:
     # date, quantity, and monetary columns from product suggestions.
     transaction_terms = {"transaction", "trans", "txn", "invoice", "order", "basket", "receipt", "ticket", "purchase", "cart", "check"}
     product_terms = {"product", "item", "sku", "goods", "article", "description", "stockcode", "material", "part", "merchandise"}
-    excluded_product_terms = {"date", "time", "timestamp", "datetime", "price", "quantity", "qty", "amount", "revenue", "total", "discount", "customer"}
+    excluded_product_terms = {
+        "date", "time", "timestamp", "datetime", "price", "quantity", "qty", "amount",
+        "revenue", "total", "discount", "customer", "user", "client", "member",
+        "account", "gender", "age", "marital", "state", "zone", "region",
+        "occupation", "status", "cust", "name", "email", "phone", "postal",
+    }
+    excluded_transaction_terms = excluded_product_terms | product_terms | {
+        "user", "client", "member", "account", "userid", "customerid", "gender",
+        "age", "marital", "state", "zone", "region", "occupation", "status",
+        "cust", "name", "unnamed",
+    }
 
     def tokens(column):
         return set(filter(None, re.sub(r"[^a-z0-9]+", "_", str(column).strip().casefold()).split("_")))
@@ -242,11 +304,14 @@ def suggest_columns(frame: pd.DataFrame) -> tuple[str | None, str | None]:
             if len(values) >= 2:
                 sample = values.head(1000)
                 ratios[column] = sample.nunique(dropna=True) / len(sample)
-        product_candidates = [column for column in ratios if not _numeric_like_column(frame, column)]
+        product_candidates = [column for column in ratios
+                              if not _numeric_like_column(frame, column)
+                              and not tokens(column) & excluded_product_terms]
         if len(ratios) >= 2 and product_candidates:
-            high = max(ratios, key=lambda col: (ratios[col], str(col)))
+            transaction_candidates = [column for column in ratios if not tokens(column) & excluded_transaction_terms]
+            high = max(transaction_candidates, key=lambda col: (ratios[col], str(col))) if transaction_candidates else None
             low = min(product_candidates, key=lambda col: (ratios[col], str(col)))
-            if high != low and ratios[high] - ratios[low] >= .15:
+            if high is not None and high != low and ratios[high] - ratios[low] >= .15:
                 if suggestions[0] is None and not alias_matches[0]:
                     # The higher-cardinality field is a plausible basket key
                     # only when it still repeats, avoiding unique row IDs.
@@ -285,7 +350,7 @@ def mapping_confidence(frame: pd.DataFrame, transaction_column: str | None,
         "basket_id", "basketid", "receipt_id", "check_id", "ticket_id",
     }
     product_aliases = {
-        "product", "item", "item_name", "itemname", "product_name", "productname",
+        "product", "product_id", "productid", "item", "item_id", "itemid", "item_name", "itemname", "product_name", "productname",
         "product_title", "description", "sku", "stock_code", "stockcode",
     }
     transaction_terms = {"transaction", "trans", "txn", "invoice", "order", "basket", "receipt", "ticket", "purchase", "cart", "check"}

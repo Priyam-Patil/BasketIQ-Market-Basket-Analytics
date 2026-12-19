@@ -26,13 +26,18 @@ def _read_upload(uploaded):
                 st.session_state["basketiq_excel_sheets"] = metadata
             selection = st.selectbox("Worksheet", metadata[1], key=f"excel_sheet_{digest}")
         else:
-            selection = st.selectbox("CSV encoding", ("UTF-8", "UTF-16", "Windows-1252"), key=f"csv_encoding_{digest}")
+            selection = st.selectbox("CSV encoding", data_loader.ENCODINGS, key=f"csv_encoding_{digest}")
+            csv_separator = st.selectbox("CSV delimiter", ["Automatic", *formats.DELIMITERS],
+                                          format_func=lambda value: "Detect automatically" if value == "Automatic" else formats.DELIMITERS[value],
+                                          key=f"csv_separator_{digest}")
         source_key = (digest, selection, uploaded.name)
         source_id = hashlib.sha256(repr(source_key).encode()).hexdigest()
         choices = [mode for mode in formats.FORMATS if not excel or mode != formats.ROWS]
         choice = st.radio("Dataset format", choices, key=f"layout_{source_id}",
                           help="Choose a format if the automatic suggestion does not match your file.")
         separator = ","
+        if not excel:
+            separator = csv_separator
         if choice == formats.ROWS:
             separator = st.selectbox("Basket separator", list(formats.DELIMITERS),
                                      format_func=formats.DELIMITERS.get, key=f"sep_{source_id}")
@@ -43,7 +48,9 @@ def _read_upload(uploaded):
                 raw = data_loader.read_uploaded_excel(content, uploaded.name, sheet_name=selection, allow_single=True)
                 layout = formats.detect_table(raw) if choice == formats.AUTO else choice
             else:
-                encoding = {"UTF-8": "utf-8-sig", "UTF-16": "utf-16", "Windows-1252": "cp1252"}[selection]
+                encoding = {data_loader.AUTO_ENCODING: data_loader.AUTO_ENCODING,
+                            "utf-8-sig": "utf-8-sig", "utf-16": "utf-16",
+                            "cp1252": "cp1252", "latin-1": "latin-1"}[selection]
                 raw, layout = formats.read_csv_layout(uploaded, encoding, choice, separator)
             st.session_state["basketiq_raw_upload"] = (raw_key, raw, layout)
         else:
@@ -169,6 +176,7 @@ def _controls():
         issue = ("error", str(exc) if isinstance(exc, data_loader.DatasetError)
                  else "The bundled sample could not be opened. Restore data/groceries.csv or upload your own dataset.")
     if bundle is not None:
+        st.session_state["basketiq_uploader_in_sidebar"] = True
         dataset_badge(bundle.filename, "Ready" if len(bundle.cleaned) else "Needs attention")
         format_name = Path(bundle.filename).suffix.upper().lstrip(".")
         st.caption(f"{format_name} · {bundle.report.cleaned_transactions:,} baskets · {bundle.report.cleaned_products:,} products")
@@ -190,7 +198,8 @@ def sidebar():
         st.divider()
         st.markdown("**DATA SOURCE**")
     prepared = st.session_state.get("basketiq_prepared")
-    welcome = (page == "Overview" and st.session_state.get("dataset_source") != "sample"
+    welcome = (page == "Overview" and not st.session_state.get("basketiq_uploader_in_sidebar", False)
+               and st.session_state.get("dataset_source") != "sample"
                and (prepared is None or prepared[1].eda is None))
     if welcome:
         with st.sidebar:

@@ -37,6 +37,12 @@ def test_excel_rejects_ambiguous_headers(headers):
         data_loader.read_uploaded_excel(_book([headers, ("1", "Plate")]), "data.xlsx", "Orders")
 
 
+def test_excel_rejects_values_without_headers_instead_of_dropping_them():
+    content = _book([("Receipt", "Item"), ("001", "Plate", "Undeclared product")])
+    with pytest.raises(data_loader.DatasetError, match="values beyond its headers"):
+        data_loader.read_uploaded_excel(content, "data.xlsx", "Orders")
+
+
 def test_excel_rejects_missing_worksheet_and_invalid_files(monkeypatch):
     content = _book([("transaction_id", "product"), ("001", "Plate")])
     with pytest.raises(data_loader.DatasetError, match="worksheet"):

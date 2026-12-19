@@ -82,6 +82,17 @@ def test_semantic_mapping_prefers_transaction_and_product_fields_over_dates_and_
     assert suggest_columns(frame) == ("Basket Reference", "Merchandise SKU")
 
 
+def test_customer_demographics_are_not_guessed_as_transaction_and_product_fields():
+    frame = pd.DataFrame({
+        "User_ID": [1001, 1002, 1003, 1004],
+        "Gender": ["F", "M", "F", "M"],
+        "Product_ID": ["P01", "P02", "P03", "P01"],
+        "Product_Category": ["Auto", "Food", "Auto", "Food"],
+    })
+    assert suggest_columns(frame) == (None, "Product_ID")
+    assert not mapping_is_confident(frame, *suggest_columns(frame))
+
+
 def test_breadbasket_style_headers_choose_transaction_and_item_not_date_time():
     frame = pd.DataFrame({
         "Transaction": ["1", "1", "2", "2"],
@@ -200,9 +211,18 @@ def test_supported_encodings(encoding):
     assert read_uploaded_csv(data, encoding=encoding).iloc[0]["product"] == "Café"
 
 
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "utf-16", "cp1252", "latin-1"])
+def test_automatic_encoding_detection(encoding):
+    text = "transaction_id,product\n001,Café\n"
+    data = text.encode(encoding)
+    assert read_uploaded_csv(data).iloc[0]["product"] == "Café"
+
+
 def test_encoding_error_and_unsupported_encoding():
+    assert read_uploaded_csv(b"id,item\n1,Caf\xe9\n").iloc[0]["item"] == "Café"
+    assert "Café" in data_loader.decode_csv(b"id,item\n1,Caf\xe9\n")
     with pytest.raises(DatasetError, match="cannot be decoded"):
-        read_uploaded_csv(b"id,item\n1,Caf\xe9\n")
+        read_uploaded_csv(b"id,item\n1,Caf\xe9\n", encoding="utf-8-sig")
     with pytest.raises(DatasetError, match="Unsupported encoding"):
         read_uploaded_csv(b"id,item\n1,Tea", encoding="unsupported")
 

@@ -306,8 +306,8 @@ def test_canonical_upload_replacement_clear_and_switch():
     app.file_uploader[0].set_value(("new.csv", b"basket,goods\n9,Tea\n", "text/csv")).run()
     assert app.dataframe and not app.warning
     assert app.dataframe[0].value.to_dict("list") == {"transaction_id": ["9"], "product": ["Tea"]}
-    app.selectbox[1].select("basket").run()
-    app.selectbox[2].select("goods").run()
+    next(box for box in app.selectbox if box.label == "Transaction identifier column").select("basket").run()
+    next(box for box in app.selectbox if box.label == "Product / item column").select("goods").run()
     assert app.dataframe[0].value["product"].tolist() == ["Tea"]
     assert app.dataframe[2].value["product"].tolist() == ["Tea"]
     assert app.dataframe[3].value.shape == (1, 1)
@@ -323,11 +323,11 @@ def test_manual_mapping_invalid_mapping_then_recovery():
     app = upload_app()
     app.file_uploader[0].set_value(("custom.csv", b"reference,goods,cost\n001,Tea,3\n001,Cake,4\n", "text/csv")).run()
     assert app.info and not app.dataframe
-    app.selectbox[1].select("reference").run()
-    app.selectbox[2].select("reference").run()
+    next(box for box in app.selectbox if box.label == "Transaction identifier column").select("reference").run()
+    next(box for box in app.selectbox if box.label == "Product / item column").select("reference").run()
     assert "must be different" in app.error[0].value
     assert not app.dataframe
-    app.selectbox[2].select("goods").run()
+    next(box for box in app.selectbox if box.label == "Product / item column").select("goods").run()
     next(item for item in app.checkbox if "confirm_mapping_" in item.key).check().run()
     assert not app.exception and not app.error
     assert [metric.value for metric in app.metric[:4]] == ["2", "3", "1", "2"]
@@ -343,15 +343,39 @@ def test_invalid_upload_clears_results_and_encoding_can_recover():
     app.file_uploader[0].set_value(("empty.csv", b"", "text/csv")).run()
     assert "empty" in app.error[0].value and not app.dataframe
     app.file_uploader[0].set_value(("windows.csv", b"transaction_id,product\n1,Caf\xe9\n", "text/csv")).run()
-    assert "decoded" in app.error[0].value
-    app.selectbox[0].select("Windows-1252").run()
+    assert not app.error and not app.exception
     assert not app.error and not app.exception
     assert app.dataframe[0].value["product"].tolist() == ["Café"]
     # A new upload must not inherit Windows-1252 and corrupt valid UTF-8 text.
     app.file_uploader[0].set_value(("utf8.csv", "transaction_id,product\n001,Café\n".encode("utf-8"), "text/csv")).run()
-    assert app.selectbox[0].value == "UTF-8"
+    assert next(box for box in app.selectbox if box.label == "CSV encoding").value == "Automatic"
     assert not app.error and not app.exception
     assert app.dataframe[0].value["product"].tolist() == ["Café"]
+
+
+def test_sales_records_without_basket_identifier_require_manual_mapping():
+    app = upload_app()
+    payload = (b"User_ID,Gender,Product_ID,Product_Category,Amount\n"
+               b"1001,F,P01,Auto,150\n1002,M,P02,Food,200\n"
+               b"1001,F,P03,Auto,175\n")
+    app.file_uploader[0].set_value(("sales.csv", payload, "text/csv")).run()
+    assert not app.exception and not app.error
+    assert "basketiq_prepared" not in app.session_state
+    assert next(box for box in app.selectbox if box.label == "Transaction identifier column").value is None
+    assert next(box for box in app.selectbox if box.label == "Product / item column").value == "Product_ID"
+
+
+def test_replacing_dataset_on_overview_keeps_uploader_in_sidebar():
+    app = app_in_workspace()
+    app.file_uploader[0].set_value(("first.csv", b"OrderID,ProductName\n1,Tea\n", "text/csv")).run()
+    assert app.session_state["basketiq_uploader_in_sidebar"]
+    assert app.session_state["basketiq_prepared"][1].eda.metrics.most_frequent_product == "Tea"
+    app.file_uploader[0].set_value(("second.csv", b"OrderID,ProductName\n2,Cake\n", "text/csv")).run()
+    assert app.session_state["basketiq_uploader_in_sidebar"]
+    assert app.session_state["basketiq_prepared"][1].eda.metrics.most_frequent_product == "Cake"
+    app.button(key="remove_dataset").click().run()
+    assert not app.session_state["basketiq_uploader_in_sidebar"]
+    assert "basketiq_prepared" not in app.session_state
 
 
 def test_blank_cell_warning_retains_rows():
@@ -387,15 +411,15 @@ def test_automatic_cleaning_report_previews_and_export():
 def test_preprocessing_changes_with_column_mapping():
     app = upload_app()
     app.file_uploader[0].set_value(("mapping.csv", b"receipt,goods,alternative\nA,Tea,Soup\nA,Bread,Soup\n", "text/csv")).run()
-    app.selectbox[1].select("receipt").run()
-    app.selectbox[2].select("goods").run()
+    next(box for box in app.selectbox if box.label == "Transaction identifier column").select("receipt").run()
+    next(box for box in app.selectbox if box.label == "Product / item column").select("goods").run()
     assert list(app.dataframe[3].value.columns) == ["Bread", "Tea"]
-    app.selectbox[2].select("alternative").run()
+    next(box for box in app.selectbox if box.label == "Product / item column").select("alternative").run()
     confirm_mapping_if_needed(app)
     assert len(app.dataframe[2].value) == 1
     assert list(app.dataframe[3].value.columns) == ["Soup"]
     assert {metric.label: metric.value for metric in app.metric}["Duplicate pairs removed"] == "1"
-    app.selectbox[1].select("goods").run()
+    next(box for box in app.selectbox if box.label == "Transaction identifier column").select("goods").run()
     assert list(app.dataframe[3].value.index) == ["Bread", "Tea"]
     assert app.dataframe[3].value.shape == (2, 1)
     assert not app.exception
@@ -478,12 +502,12 @@ def test_eda_dataset_replacement_small_input_and_invalid_recovery():
 def test_eda_recalculates_after_mapping_changes():
     app = upload_app()
     app.file_uploader[0].set_value(("mapping.csv", b"receipt,goods,other\nA,Shirt,Soup\nA,Hat,Soup\nB,Shirt,Pasta\n", "text/csv")).run()
-    app.selectbox[1].select("receipt").run()
-    app.selectbox[2].select("goods").run()
+    next(box for box in app.selectbox if box.label == "Transaction identifier column").select("receipt").run()
+    next(box for box in app.selectbox if box.label == "Product / item column").select("goods").run()
     select_page(app, "Exploratory Data Analysis")
     assert chart_data(app)["y"] == ["Shirt", "Hat"]
     select_page(app, "Dataset and Preprocessing")
-    app.selectbox[2].select("other").run()
+    next(box for box in app.selectbox if box.label == "Product / item column").select("other").run()
     confirm_mapping_if_needed(app)
     select_page(app, "Exploratory Data Analysis")
     assert not app.exception
@@ -677,7 +701,7 @@ def test_mining_dataset_replacement_switching_and_mapping_clear_results():
     select_page(app, "Frequent Itemsets")
     run_mining(app)
     assert {metric.label:metric.value for metric in app.metric}["Total itemsets"]=="3"
-    app.selectbox[2].select("alternative").run()
+    next(box for box in app.selectbox if box.label == "Product / item column").select("alternative").run()
     confirm_mapping_if_needed(app)
     run_mining(app)
     app.button(key="explore_sample").click().run(timeout=30)
