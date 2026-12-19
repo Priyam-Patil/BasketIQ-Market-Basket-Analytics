@@ -248,6 +248,49 @@ def test_equivalent_excel_and_csv_analysis_and_worksheet_invalidation():
     assert list(app.session_state["basketiq_prepared"][1].matrix.columns)==["Desk Lamp"]
 
 
+def test_excel_worksheet_is_parsed_once_across_navigation_and_format_changes(monkeypatch):
+    from src import data_loader
+
+    workbook = Workbook()
+    workbook.active.title = "Orders"
+    workbook.active.append(["OrderID", "ProductName"])
+    workbook.active.append(["001", "Tea"])
+    workbook.active.append(["001", "Cake"])
+    second = workbook.create_sheet("Other")
+    second.append(["OrderID", "ProductName"])
+    second.append(["002", "Lamp"])
+    stream = BytesIO()
+    workbook.save(stream)
+
+    real_reader = data_loader.read_uploaded_excel
+    sheets_read = []
+
+    def counted_reader(*args, **kwargs):
+        sheets_read.append(kwargs.get("sheet_name"))
+        return real_reader(*args, **kwargs)
+
+    monkeypatch.setattr(data_loader, "read_uploaded_excel", counted_reader)
+    app = upload_app()
+    app.file_uploader[0].set_value(("orders.xlsx", stream.getvalue(),
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).run()
+    assert sheets_read == ["Orders"]
+    original = app.session_state["basketiq_prepared"][1]
+    for page in ("Overview", "Exploratory Data Analysis", "Frequent Itemsets",
+                 "Association Rules", "Business Insights", "Dataset and Preprocessing"):
+        select_page(app, page)
+        assert not app.exception
+        assert app.session_state["basketiq_prepared"][1] is original
+    assert sheets_read == ["Orders"]
+    next(widget for widget in app.radio if widget.label == "Dataset format").set_value(
+        "Transaction and product").run()
+    assert sheets_read == ["Orders"]
+    next(widget for widget in app.selectbox if widget.label == "Worksheet").select("Other").run()
+    assert sheets_read == ["Orders", "Other"]
+    assert app.session_state["basketiq_prepared"][1].eda.metrics.most_frequent_product == "Lamp"
+    app.button(key="remove_dataset").click().run()
+    assert "basketiq_excel_raw" not in app.session_state
+
+
 def test_every_rendered_chart_disables_application_zoom():
     app = mining_app()
     run_mining(app)

@@ -45,7 +45,13 @@ def _read_upload(uploaded):
         cached = st.session_state.get("basketiq_raw_upload")
         if cached is None or cached[0] != raw_key:
             if excel:
-                raw = data_loader.read_uploaded_excel(content, uploaded.name, sheet_name=selection, allow_single=True)
+                workbook_key = (digest, selection, uploaded.name)
+                workbook_cache = st.session_state.get("basketiq_excel_raw")
+                if workbook_cache is None or workbook_cache[0] != workbook_key:
+                    raw = data_loader.read_uploaded_excel(content, uploaded.name, sheet_name=selection, allow_single=True)
+                    st.session_state["basketiq_excel_raw"] = (workbook_key, raw)
+                else:
+                    raw = workbook_cache[1]
                 layout = formats.detect_table(raw) if choice == formats.AUTO else choice
             else:
                 encoding = {data_loader.AUTO_ENCODING: data_loader.AUTO_ENCODING,
@@ -168,7 +174,19 @@ def _controls():
             with st.spinner("Preparing grocery baskets…"):
                 bundle = get_bundle(identity, data_loader.load_sample_dataset, "groceries.csv")
         elif uploaded is not None:
-            bundle, issue = _read_upload(uploaded)
+            if Path(uploaded.name).suffix.casefold() == ".xlsx":
+                digest = hashlib.sha256(uploaded.getvalue()).hexdigest()
+                selected_sheet = st.session_state.get(f"excel_sheet_{digest}")
+                workbook_cache = st.session_state.get("basketiq_excel_raw")
+                needs_read = (workbook_cache is None or workbook_cache[0][0] != digest
+                              or (selected_sheet is not None and workbook_cache[0][1] != selected_sheet))
+                if needs_read:
+                    with st.spinner("Reading and preparing your workbook. Large files may take a few minutes…"):
+                        bundle, issue = _read_upload(uploaded)
+                else:
+                    bundle, issue = _read_upload(uploaded)
+            else:
+                bundle, issue = _read_upload(uploaded)
         else:
             clear_dataset()
     except (data_loader.DatasetError, OSError) as exc:

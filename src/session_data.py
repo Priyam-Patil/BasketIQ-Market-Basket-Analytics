@@ -46,6 +46,7 @@ def clear_dataset(*, keep_upload=False):
     if not keep_upload:
         st.session_state.pop("basketiq_raw_upload", None)
         st.session_state.pop("basketiq_excel_sheets", None)
+        st.session_state.pop("basketiq_excel_raw", None)
     sync_mining_dataset(None)
 
 
