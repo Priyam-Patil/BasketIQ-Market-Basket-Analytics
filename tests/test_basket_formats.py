@@ -134,3 +134,22 @@ def test_ambiguous_wide_metadata_requires_review():
     bundle = app.session_state["basketiq_prepared"][1]
     assert bundle.matrix.columns.tolist() == ["Cake", "Tea"]
     assert bundle.matrix.index.tolist() == ["001"]
+
+
+def test_one_hot_header_can_also_be_a_product_name():
+    raw, layout = fmt.read_csv_layout(b"OrderID,Product,Cake\n001,1,0\n002,1,1\n", "utf-8-sig")
+    assert layout == fmt.FLAGS
+    pairs = fmt.expand(raw, layout, "OrderID", ["Product", "Cake"])
+    assert pairs["product"].tolist() == ["Product", "Product", "Cake"]
+
+
+def test_loaded_dataset_guidance_uses_active_products_only():
+    app = workspace()
+    app.radio(key="navigation").set_value("Dataset and Preprocessing").run()
+    assert any("Milk" in str(element.value) for element in app.table)
+    app.file_uploader[0].set_value(("electronics.csv", b"OrderID,ProductName\n001,Sensor\n001,Router\n002,Sensor\n", "text/csv")).run()
+    assert not app.exception
+    assert not app.table
+    bundle = app.session_state["basketiq_prepared"][1]
+    assert set(bundle.cleaned["product"]) == {"Sensor", "Router"}
+    assert all("Milk" not in str(element.value) for element in app.caption)

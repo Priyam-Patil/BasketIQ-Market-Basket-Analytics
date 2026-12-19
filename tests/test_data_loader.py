@@ -209,7 +209,7 @@ def test_encoding_error_and_unsupported_encoding():
 
 def test_upload_size_limit(monkeypatch, csv_bytes):
     monkeypatch.setattr(data_loader, "MAX_UPLOAD_BYTES", 10)
-    with pytest.raises(DatasetError, match="20 MB limit"):
+    with pytest.raises(DatasetError, match="40 MB limit"):
         read_uploaded_csv(csv_bytes)
 
 
@@ -236,3 +236,13 @@ def test_missing_sample_file(monkeypatch, tmp_path):
     monkeypatch.setattr(data_loader, "SAMPLE_PATH", tmp_path / "missing.csv")
     with pytest.raises(DatasetError, match="could not be opened"):
         load_sample_dataset()
+
+
+def test_40_mb_csv_boundary_rejects_oversized_before_decoding():
+    from src.data_loader import MAX_UPLOAD_BYTES, decode_csv
+    assert MAX_UPLOAD_BYTES == 40 * 1024 * 1024
+    payload = b"transaction_id,product\n1,Tea\n"
+    accepted = payload + b" " * (MAX_UPLOAD_BYTES - len(payload))
+    assert decode_csv(accepted).startswith("transaction_id,product")
+    with pytest.raises(DatasetError, match="40 MB"):
+        decode_csv(accepted + b" ")

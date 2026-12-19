@@ -48,7 +48,7 @@ def test_excel_rejects_missing_worksheet_and_invalid_files(monkeypatch):
     with pytest.raises(data_loader.DatasetError, match="empty"):
         data_loader.excel_sheet_names(b"", "data.xlsx")
     monkeypatch.setattr(data_loader, "MAX_UPLOAD_BYTES", 10)
-    with pytest.raises(data_loader.DatasetError, match="20 MB"):
+    with pytest.raises(data_loader.DatasetError, match="40 MB"):
         data_loader.excel_sheet_names(content, "data.xlsx")
 
 

@@ -54,13 +54,13 @@ def detect_table(frame):
         return LIST
     if len(fields) == 1 and separator(frame[fields[0]]) in ("|", ";", "\t"):
         return LIST
-    if any(key(c) in {"item", "product", "productname", "sku", "description", "itemname"} for c in fields):
-        return PAIRS
     if len(fields) >= 2:
         sample = frame.head(100)[fields]
         flags = {v.strip().casefold() for row in sample.itertuples(index=False, name=None) for v in row}
         if flags <= _BINARY.keys() and not any(key(c) in {"price", "date", "qty", "quantity", "amount"} for c in fields):
             return FLAGS
+    if any(key(c) in {"item", "product", "productname", "sku", "description", "itemname"} for c in fields):
+        return PAIRS
     if len(slots(fields)) >= 2:
         return WIDE
     if len(fields) == 1 and separator(frame[fields[0]]):

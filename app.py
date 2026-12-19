@@ -118,10 +118,7 @@ def render_dataset(bundle, issue):
             col.metric(label, f"{value:,}", border=True)
         st.dataframe(raw.head(100), hide_index=True, width="stretch", height=340, alt="Preview of the selected transaction and product rows")
         st.caption(f"Showing {min(100, len(raw)):,} of {len(raw):,} rows before cleaning.")
-        with st.expander("Expected dataset structure"):
-            st.write("BasketIQ converts your selection to one row per product. Rows with the same transaction ID are analyzed together. Check the format and columns in Dataset Settings.")
-            st.table(pd.DataFrame({"Transaction ID": ["1001", "1001", "1002"],
-                                   "Product": ["Milk", "Bread", "Eggs"]}))
+        st.caption("Products with the same transaction ID form one basket. This preview reflects the active dataset.")
     with raw_tabs[1]:
         st.success(f"Cleaning status: {report.status}")
         cols = st.columns(4)

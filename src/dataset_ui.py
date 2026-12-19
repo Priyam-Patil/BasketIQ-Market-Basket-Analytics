@@ -145,7 +145,7 @@ def _controls():
     """Render exactly one uploader and the actions for the selected source."""
     source = st.session_state.get("dataset_source", "upload")
     generation = st.session_state.get("basketiq_upload_generation", 0)
-    uploaded = st.file_uploader("Upload Dataset", type=["csv", "xlsx"], max_upload_size=20,
+    uploaded = st.file_uploader("Upload Dataset", type=["csv", "xlsx"], max_upload_size=40,
                                 key=f"transaction_upload_{generation}", on_change=upload_changed)
     with st.container(horizontal=True):
         if source != "sample":

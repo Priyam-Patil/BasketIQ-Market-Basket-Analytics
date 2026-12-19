@@ -11,7 +11,7 @@ import pandas as pd
 
 
 SAMPLE_PATH = Path(__file__).resolve().parents[1] / "data" / "groceries.csv"
-MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+MAX_UPLOAD_BYTES = 40 * 1024 * 1024
 ENCODINGS = ("utf-8-sig", "utf-16", "cp1252")
 MAX_EXCEL_ROWS = 250_000
 
@@ -74,7 +74,7 @@ def decode_csv(source, filename=None, encoding="utf-8-sig") -> str:
     if not isinstance(content, bytes):
         raise DatasetError("Please provide a CSV file as bytes or a binary file stream.")
     if len(content) > MAX_UPLOAD_BYTES:
-        raise DatasetError("The CSV exceeds the 20 MB limit. Please upload a smaller dataset.")
+        raise DatasetError("The CSV exceeds the 40 MB limit. Please upload a smaller dataset.")
     if not content:
         raise DatasetError("The CSV file is empty. Include a header and transaction rows.")
     # Reject common binary formats even if a file was renamed to .csv.
@@ -125,7 +125,7 @@ def _excel_bytes(source: bytes | BinaryIO, filename: str | None = None) -> bytes
     if not isinstance(content, bytes) or not content:
         raise DatasetError("The Excel workbook is empty or unreadable.")
     if len(content) > MAX_UPLOAD_BYTES:
-        raise DatasetError("The workbook exceeds the 20 MB upload limit. Upload a smaller file.")
+        raise DatasetError("The workbook exceeds the 40 MB upload limit. Upload a smaller file.")
     if not content.startswith(b"PK\x03\x04"):
         raise DatasetError("This is not a valid .xlsx workbook. Check the file format and try again.")
     return content

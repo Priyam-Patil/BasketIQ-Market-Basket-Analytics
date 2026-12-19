@@ -77,7 +77,7 @@ def render_landing():
             st.button("Explore Sample Dataset", key="landing_explore_sample", type="secondary",
                       icon=":material/dataset:", on_click=enter_workspace,
                       args=("Overview", "sample"), width="stretch")
-    st.html('<div class="biq-hero-upload-note">CSV or Excel (.xlsx) · Up to 20 MB · Your uploaded data stays in your session</div>')
+    st.html('<div class="biq-hero-upload-note">CSV or Excel (.xlsx) · Up to 40 MB · Your uploaded data stays in your session</div>')
     st.html('<a class="biq-secondary-action biq-explore-all" href="#features">Explore All Features <span aria-hidden="true">↓</span></a>')
 
     st.html("""
@@ -132,7 +132,7 @@ def render_landing():
       <p>Designed for compatible transaction data across retail, hospitality, ecommerce, and other industries. Associations describe observed patterns; they do not establish cause or guarantee outcomes.</p></div>
       <div class="biq-value-list"><span><i>01</i>Understand product popularity and basket composition</span><span><i>02</i>Find combinations that co-occur in transactions</span><span><i>03</i>Explore cross-sell, bundle, and placement ideas</span><span><i>04</i>Keep the supporting metrics in downloadable reports</span></div>
     </section>
-    <section class="biq-capabilities"><span class="biq-section-label">Built for practical analysis</span><p><b>CSV and Excel (.xlsx)</b><span>·</span><b>20 MB upload limit</b><span>·</span><b>Automatic or manual column mapping</b><span>·</span><b>Optional sample dataset</b><span>·</span><b>Apriori</b><span>·</span><b>Support, confidence, and lift</b><span>·</span><b>Interactive charts</b><span>·</span><b>CSV, Excel, and PDF reports</b><span>·</span><b>Session-local analysis</b></p></section>
+    <section class="biq-capabilities"><span class="biq-section-label">Built for practical analysis</span><p><b>CSV and Excel (.xlsx)</b><span>·</span><b>40 MB upload limit</b><span>·</span><b>Automatic or manual column mapping</b><span>·</span><b>Optional sample dataset</b><span>·</span><b>Apriori</b><span>·</span><b>Support, confidence, and lift</b><span>·</span><b>Interactive charts</b><span>·</span><b>CSV, Excel, and PDF reports</b><span>·</span><b>Session-local analysis</b></p></section>
     <section class="biq-landing-cta"><span class="biq-section-label">Start with your data</span><h2>Find the patterns inside your transactions.</h2><p>Bring a dataset you are ready to explore. Uploaded datasets and results remain in your application session.</p></section>
     """)
 
