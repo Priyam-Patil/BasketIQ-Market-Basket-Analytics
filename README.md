@@ -1,17 +1,17 @@
-# BasketIQ — Market Basket Analytics
+# 🛍️ BasketIQ — Market Basket Analytics
 
-BasketIQ is an interactive market basket analytics platform designed to discover product relationships, understand transaction purchasing patterns and generate actionable retail insights.
+BasketIQ is an interactive market basket analytics platform designed to discover product relationships, understand customer purchasing patterns and generate actionable retail insights.
 
 Built with Python and Streamlit, the platform uses the Apriori algorithm and association rule mining to identify frequently purchased product combinations, uncover cross-selling opportunities and support data-driven business decisions.
 
 Developed as part of my **Data Analyst Internship at Codec Technologies**.
 
-## Live Demo
+## 🚀 Live Demo
 
 - **Live Application:** [basketiq.streamlit.app](https://basketiq.streamlit.app/)
 - **GitHub Repository:** [BasketIQ-Market-Basket-Analytics](https://github.com/Priyam-Patil/BasketIQ-Market-Basket-Analytics)
 
-## Project Overview
+## 📌 Project Overview
 
 BasketIQ provides an end-to-end analytical workspace for transforming raw retail transaction data into meaningful business insights.
 
@@ -19,7 +19,7 @@ Users can upload their own datasets or explore an optional groceries sample data
 
 The platform makes market basket analysis accessible through an intuitive, interactive and responsive interface.
 
-## Key Features
+## ✨ Key Features
 
 ### Dataset Management
 
@@ -65,8 +65,6 @@ The platform makes market basket analysis accessible through an intuitive, inter
 - Structured business insights and recommendations.
 - Downloadable analytical results for business presentations.
 
-Complete CSV exports and Excel workbooks include all available results for the applied analysis. PDF reports summarize the dataset with charts and selected results.
-
 ### User Experience
 
 - Modern and responsive dashboard.
@@ -76,18 +74,18 @@ Complete CSV exports and Excel workbooks include all available results for the a
 - Mobile, tablet and desktop compatibility.
 - Session-based dataset processing.
 
-## Analytical Workspaces
+## 📊 Analytical Workspaces
 
 | Workspace | Description |
 |---|---|
-| Overview | Dataset readiness, basket statistics and product popularity. |
-| Dataset and Preprocessing | Upload, validate, map and prepare datasets. |
+| Overview | Platform introduction and dataset readiness. |
+| Dataset & Preprocessing | Upload, validate, map and prepare datasets. |
 | Exploratory Data Analysis | Explore transaction and product purchasing patterns. |
 | Frequent Itemsets | Discover frequently purchased product combinations. |
 | Association Rules | Analyze product relationships using association metrics. |
 | Business Insights | Explore business recommendations and export reports. |
 
-## Application Workflow
+## 🔄 Application Workflow
 
 ```mermaid
 flowchart LR
@@ -101,16 +99,16 @@ flowchart LR
 
 The application processes the selected dataset, prepares transaction-level information, discovers frequent product combinations and generates association rules that support practical business recommendations.
 
-## Analytical Methodology
+## 🧠 Analytical Methodology
 
-BasketIQ uses **Market Basket Analysis**, a data mining technique that identifies products frequently purchased together within transactions.
+BasketIQ uses **Market Basket Analysis**, a data mining technique that identifies products frequently purchased together within customer transactions.
 
 The **Apriori algorithm** discovers frequent itemsets, which are then used to generate association rules.
 
 | Metric | Description |
 |---|---|
 | Support | Frequency of a product combination across all transactions. |
-| Confidence | Share of transactions containing the initial products that also contain the associated products. |
+| Confidence | Probability of purchasing one product when another is purchased. |
 | Lift | Strength of a product association compared with independent purchasing behavior. |
 
 A lift value greater than 1 indicates a positive association between products.
@@ -119,7 +117,7 @@ For example, if bread and butter frequently appear together in transactions, ret
 
 Association rules identify purchasing relationships rather than causal relationships.
 
-## Dataset Requirements
+## 📂 Dataset Requirements
 
 BasketIQ supports:
 
@@ -127,7 +125,7 @@ BasketIQ supports:
 - Excel workbooks (`.xlsx`)
 - Maximum upload size of 20 MB
 
-Use one product per row, with a transaction identifier and product name or code. Rows sharing the same transaction ID belong to one basket. Repeated entries of the same product in a basket are counted once.
+A suitable dataset should contain transaction identifiers and corresponding product information.
 
 ### Example Dataset
 
@@ -147,7 +145,7 @@ An optional groceries dataset is available for exploring the application without
 
 All analytical results are generated dynamically from the active prepared dataset and selected mining parameters.
 
-## Technology Stack
+## 🛠️ Technology Stack
 
 | Technology | Purpose |
 |---|---|
@@ -163,35 +161,7 @@ All analytical results are generated dynamically from the active prepared datase
 | Git & GitHub | Version control |
 | Streamlit Community Cloud | Application deployment |
 
-## Application Preview
-
-| Landing page — light | Landing page — dark |
-|---|---|
-| ![BasketIQ landing page in light mode](docs/screenshots/landing-light.png) | ![BasketIQ landing page in dark mode](docs/screenshots/landing-dark.png) |
-
-| Overview — light | Overview — dark |
-|---|---|
-| ![Overview in light mode](docs/screenshots/light-overview.png) | ![Overview in dark mode](docs/screenshots/dark-overview.png) |
-
-| Dataset preparation | Exploratory analysis |
-|---|---|
-| ![Dataset and preprocessing workspace](docs/screenshots/dataset.png) | ![Exploratory analysis workspace](docs/screenshots/exploratory-analysis.png) |
-
-| Frequent itemsets | Association rules |
-|---|---|
-| ![Frequent itemsets workspace](docs/screenshots/frequent-itemsets.png) | ![Association rules workspace](docs/screenshots/association-rules.png) |
-
-| Business insights | |
-|---|---|
-| ![Business insights workspace](docs/screenshots/business-insights.png) | |
-
-## Sample Dataset and Licensing
-
-The optional Groceries sample is distributed with **arules** by Michael Hahsler, Kurt Hornik and Thomas Reutterer. The repository includes the [dataset notes](data/README.md), [provenance](data/provenance.json), [source material](data/source/) and [GPL-3 license](data/LICENSE-GPL-3.0.txt). Retain these materials when redistributing the bundled data. The dataset license does not grant a license for the application code.
-
-Requested citation: Hahsler, Hornik and Reutterer (2006), *Implications of probabilistic data modeling for mining association rules*, in *From Data and Information Analysis to Knowledge Engineering*, pp. 598–605, Springer. See the [upstream dataset documentation](https://mhahsler.r-universe.dev/arules/doc/page/Groceries).
-
-## Business Applications
+## 💼 Business Applications
 
 BasketIQ can support retail and e-commerce businesses in:
 
@@ -200,12 +170,10 @@ BasketIQ can support retail and e-commerce businesses in:
 - Improving product placement and store layouts.
 - Planning targeted promotional campaigns.
 - Exploring product recommendation opportunities.
-- Understanding purchasing patterns across transactions.
+- Understanding customer purchasing behavior.
 - Supporting data-driven merchandising decisions.
 
-## Installation and Setup
-
-Use Python 3.14 with the pinned dependencies in `requirements.txt`.
+## ⚙️ Installation and Setup
 
 ### 1. Clone the Repository
 
@@ -220,10 +188,10 @@ cd BasketIQ-Market-Basket-Analytics
 python -m venv .venv
 ```
 
-**Windows PowerShell:**
+**Windows:**
 
-```powershell
-.\.venv\Scripts\Activate.ps1
+```bash
+.venv\Scripts\activate
 ```
 
 **macOS / Linux:**
@@ -235,36 +203,35 @@ source .venv/bin/activate
 ### 3. Install Dependencies
 
 ```bash
-python -m pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
 ### 4. Run the Application
 
 ```bash
-python -m streamlit run app.py
+streamlit run app.py
 ```
 
 Open `http://localhost:8501` in your browser.
 
 No API keys or paid external services are required.
 
-## Data Privacy and Reliability
+## 🔐 Data Privacy and Reliability
 
 - Session-based dataset processing.
 - Independent analytical state for each user session.
 - Dataset validation and invalid-input handling.
 - Automatic clearing of outdated analytical results.
 - Spreadsheet formula injection protection.
-- Sample data loads only when explicitly selected.
-- Resource safeguards limit memory use and expensive mining requests.
+- No fabricated analytical results or automatically loaded sample data.
 
-## Deployment
+## 🌐 Deployment
 
 BasketIQ is deployed on Streamlit Community Cloud and is publicly accessible.
 
 **Live Application:** [https://basketiq.streamlit.app/](https://basketiq.streamlit.app/)
 
-## Learning Outcomes
+## 📚 Learning Outcomes
 
 - Data cleaning and preprocessing.
 - Exploratory data analysis.
@@ -275,7 +242,7 @@ BasketIQ is deployed on Streamlit Community Cloud and is publicly accessible.
 - Responsive dashboard development.
 - Application deployment.
 
-## Author
+## 👨‍💻 Author
 
 **Priyam Patil**
 
