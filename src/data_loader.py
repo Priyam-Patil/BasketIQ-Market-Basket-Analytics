@@ -30,6 +30,34 @@ def read_uploaded_csv(
     Streams are rewound so repeat reads work after a Streamlit rerun. Encodings
     are selected explicitly; no lossy decoding or silent encoding guessing occurs.
     """
+    text = decode_csv(source, filename, encoding)
+    try:
+        reader = csv.reader(io.StringIO(text, newline=""), strict=True)
+        header = next(reader, [])
+        if len(header) < 2:
+            raise DatasetError("The CSV needs at least two comma-separated columns: a transaction identifier and a product.")
+        normalized_headers = [column.strip().casefold() for column in header]
+        if any(not column for column in normalized_headers) or len(set(normalized_headers)) != len(header):
+            raise DatasetError("CSV headers must be nonempty and unique, ignoring case and surrounding spaces.")
+        row_count = 0
+        for row in reader:
+            if not row:  # Ignore physical blank lines, as Pandas does.
+                continue
+            if len(row) != len(header):
+                raise DatasetError(f"CSV row ending at line {reader.line_num} has {len(row)} fields; expected {len(header)}. Check delimiters and quoting.")
+            row_count += 1
+        if not row_count:
+            raise DatasetError("The CSV has headers but no data rows. Add transaction records and try again.")
+        frame = pd.read_csv(io.StringIO(text), dtype="string", keep_default_na=False)
+    except (csv.Error, pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
+        raise DatasetError("The CSV is malformed or corrupted. Check quotation marks, commas, and row lengths.") from exc
+    if frame.empty:
+        raise DatasetError("The dataset contains no data rows.")
+    return frame
+
+
+def decode_csv(source, filename=None, encoding="utf-8-sig") -> str:
+    """Validate upload size, file type and encoding before parsing any CSV layout."""
     name = filename or getattr(source, "name", None)
     if name and Path(name).suffix.lower() != ".csv":
         raise DatasetError("Please upload a .csv file. Excel, JSON, and other formats are not supported.")
@@ -60,29 +88,7 @@ def read_uploaded_csv(
         raise DatasetError("The CSV file is empty. Include a header and transaction rows.")
     if any(ord(char) < 32 and char not in "\t\r\n" for char in text):
         raise DatasetError("The CSV contains binary or corrupted text. Export a plain-text CSV and try again.")
-    try:
-        reader = csv.reader(io.StringIO(text, newline=""), strict=True)
-        header = next(reader, [])
-        if len(header) < 2:
-            raise DatasetError("The CSV needs at least two comma-separated columns: a transaction identifier and a product.")
-        normalized_headers = [column.strip().casefold() for column in header]
-        if any(not column for column in normalized_headers) or len(set(normalized_headers)) != len(header):
-            raise DatasetError("CSV headers must be nonempty and unique, ignoring case and surrounding spaces.")
-        row_count = 0
-        for row in reader:
-            if not row:  # Ignore physical blank lines, as Pandas does.
-                continue
-            if len(row) != len(header):
-                raise DatasetError(f"CSV row ending at line {reader.line_num} has {len(row)} fields; expected {len(header)}. Check delimiters and quoting.")
-            row_count += 1
-        if not row_count:
-            raise DatasetError("The CSV has headers but no data rows. Add transaction records and try again.")
-        frame = pd.read_csv(io.StringIO(text), dtype="string", keep_default_na=False)
-    except (csv.Error, pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
-        raise DatasetError("The CSV is malformed or corrupted. Check quotation marks, commas, and row lengths.") from exc
-    if frame.empty:
-        raise DatasetError("The dataset contains no data rows.")
-    return frame
+    return text
 
 
 def excel_sheet_names(source: bytes | BinaryIO, filename: str | None = None) -> list[str]:
@@ -126,7 +132,7 @@ def _excel_bytes(source: bytes | BinaryIO, filename: str | None = None) -> bytes
 
 
 def read_uploaded_excel(source: bytes | BinaryIO, filename: str | None = None,
-                        sheet_name: str | int = 0) -> pd.DataFrame:
+                        sheet_name: str | int = 0, *, allow_single=False) -> pd.DataFrame:
     """Read one .xlsx worksheet as text while enforcing workbook resource limits."""
     content = _excel_bytes(source, filename)
     try:
@@ -149,7 +155,7 @@ def read_uploaded_excel(source: bytes | BinaryIO, filename: str | None = None,
             normalized = [str(value).strip().casefold() if value is not None else "" for value in headers]
             if any(not value for value in normalized) or len(set(normalized)) != len(normalized):
                 raise DatasetError("Worksheet headers must be nonempty and unique, ignoring case and surrounding spaces.")
-            if len(headers) < 2:
+            if len(headers) < (1 if allow_single else 2):
                 raise DatasetError("The worksheet needs at least two columns: a transaction identifier and a product.")
             frame = pd.read_excel(workbook, sheet_name=sheet_name, dtype="string",
                                   keep_default_na=False, nrows=MAX_EXCEL_ROWS + 1)

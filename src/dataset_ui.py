@@ -5,7 +5,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from src import data_loader
+from src import basket_formats as formats, data_loader
 from src.session_data import clear_dataset, get_bundle, select_dataset_source, upload_changed
 from src.ui_components import PAGES, dataset_badge, heading
 
@@ -27,16 +27,35 @@ def _read_upload(uploaded):
             selection = st.selectbox("Worksheet", metadata[1], key=f"excel_sheet_{digest}")
         else:
             selection = st.selectbox("CSV encoding", ("UTF-8", "UTF-16", "Windows-1252"), key=f"csv_encoding_{digest}")
-        raw_key = (digest, selection, uploaded.name)
+        source_key = (digest, selection, uploaded.name)
+        source_id = hashlib.sha256(repr(source_key).encode()).hexdigest()
+        choices = [mode for mode in formats.FORMATS if not excel or mode != formats.ROWS]
+        choice = st.radio("Dataset format", choices, key=f"layout_{source_id}",
+                          help="Choose a format if the automatic suggestion does not match your file.")
+        separator = ","
+        if choice == formats.ROWS:
+            separator = st.selectbox("Basket separator", list(formats.DELIMITERS),
+                                     format_func=formats.DELIMITERS.get, key=f"sep_{source_id}")
+        raw_key = (*source_key, choice, separator)
         cached = st.session_state.get("basketiq_raw_upload")
         if cached is None or cached[0] != raw_key:
             if excel:
-                raw = data_loader.read_uploaded_excel(content, uploaded.name, sheet_name=selection)
+                raw = data_loader.read_uploaded_excel(content, uploaded.name, sheet_name=selection, allow_single=True)
+                layout = formats.detect_table(raw) if choice == formats.AUTO else choice
             else:
-                raw = data_loader.read_uploaded_csv(uploaded, encoding={"UTF-8":"utf-8-sig", "UTF-16":"utf-16", "Windows-1252":"cp1252"}[selection])
-            st.session_state["basketiq_raw_upload"] = (raw_key, raw)
+                encoding = {"UTF-8": "utf-8-sig", "UTF-16": "utf-16", "Windows-1252": "cp1252"}[selection]
+                raw, layout = formats.read_csv_layout(uploaded, encoding, choice, separator)
+            st.session_state["basketiq_raw_upload"] = (raw_key, raw, layout)
         else:
-            raw = cached[1]
+            _, raw, layout = cached
+        st.caption(f"Reading as {layout}")
+        if layout not in (formats.ROWS, formats.PAIRS):
+            st.dataframe(raw.iloc[:5, :10], hide_index=True, width="stretch",
+                         alt="First five source rows, up to ten columns")
+        if layout != formats.PAIRS:
+            return _basket_upload(raw, layout, raw_key, choice, uploaded.name)
+        if len(raw.columns) < 2:
+            raise data_loader.DatasetError("Select a product list or a headerless basket format, or provide two columns.")
         suggested_id, suggested_product = data_loader.suggest_columns(raw)
         options = [None, *raw.columns]
         mapping_key = hashlib.sha256(repr(raw_key).encode()).hexdigest()
@@ -75,6 +94,51 @@ def _read_upload(uploaded):
         bundle = get_bundle(identity, lambda: data_loader.normalize_columns(raw, transaction, product),
                             uploaded.name, list(raw.columns))
     return bundle, None
+
+
+def _basket_upload(raw, layout, raw_key, choice, filename):
+    if layout == formats.ROWS:
+        st.caption("Each row is a basket, including the first. IDs follow file order.")
+        return get_bundle(("upload", *raw_key, layout), lambda: raw, filename), None
+
+    prefix = hashlib.sha256(repr(raw_key).encode()).hexdigest()
+    columns = list(raw.columns)
+    suggested = formats.id_column(columns)
+    ids = [None, *columns]
+    identifier = st.selectbox("Transaction identifier column", ids, index=ids.index(suggested),
+                              format_func=lambda v: v if v else "One basket per row", key=f"id_{prefix}")
+    fields = [c for c in columns if c != identifier]
+    delimiter = None
+    uncertain = False
+    if layout == formats.LIST:
+        candidates = [c for c in fields if formats.key(c) in formats.LIST_NAMES]
+        default = candidates[0] if len(candidates) == 1 else fields[0] if len(fields) == 1 else None
+        column = st.selectbox("Product list column", fields, index=fields.index(default) if default else None,
+                              key=f"list_{prefix}_{identifier}")
+        selected = [column] if column else []
+        guessed = formats.separator(raw[column]) if column else None
+        labels = formats.DELIMITERS
+        delimiter = st.selectbox("Product separator", list(labels), format_func=labels.get,
+                                 index=list(labels).index(guessed) if guessed else None,
+                                 key=f"delimiter_{prefix}_{column}")
+        uncertain = not candidates
+    else:
+        defaults = formats.slots(fields) if layout == formats.WIDE else fields
+        selected = st.multiselect("Product columns", fields, default=defaults or fields,
+                                  key=f"products_{prefix}_{identifier}")
+        if layout == formats.FLAGS:
+            st.caption("Selected headers are products. Use 1/0, true/false or yes/no.")
+        uncertain = layout == formats.WIDE and len(defaults) != len(fields)
+    if not selected or (layout == formats.LIST and not delimiter):
+        clear_dataset(keep_upload=True)
+        return None, ("info", "Choose the product fields and separator in Dataset Settings.")
+    if choice == formats.AUTO and uncertain and not st.checkbox(
+            "Confirm basket format and columns", key=f"basket_confirm_{prefix}"):
+        clear_dataset(keep_upload=True)
+        return None, ("info", "Review the suggested format and columns in Dataset Settings.")
+    identity = ("upload", *raw_key, layout, identifier, tuple(selected), delimiter)
+    return get_bundle(identity, lambda: formats.expand(raw, layout, identifier, selected, delimiter),
+                      filename, columns), None
 
 
 def _controls():

@@ -102,7 +102,7 @@ def render_dataset(bundle, issue):
         if issue is None:
             st.info("Choose Upload Dataset in the sidebar to begin, or explore the sample dataset.")
         with st.expander("Dataset structure and guidance"):
-            st.write("Use one product per row and repeat the transaction identifier for products in the same basket. Map any suitable column names in the sidebar.")
+            st.write("Choose a format in Dataset Settings for headerless CSV baskets, product columns, lists or one-hot matrices. For a transaction table, repeat the ID for each product in a basket.")
             st.table(pd.DataFrame({"Transaction ID": ["1001", "1001", "1002"],
                                    "Product": ["Milk", "Bread", "Eggs"]}))
         return
@@ -119,7 +119,7 @@ def render_dataset(bundle, issue):
         st.dataframe(raw.head(100), hide_index=True, width="stretch", height=340, alt="Preview of the selected transaction and product rows")
         st.caption(f"Showing {min(100, len(raw)):,} of {len(raw):,} rows before cleaning.")
         with st.expander("Expected dataset structure"):
-            st.write("Each row records one product in a basket. Rows with the same transaction ID are analyzed together. You can map different header names in the sidebar; other columns are ignored for this analysis.")
+            st.write("BasketIQ converts your selection to one row per product. Rows with the same transaction ID are analyzed together. Check the format and columns in Dataset Settings.")
             st.table(pd.DataFrame({"Transaction ID": ["1001", "1001", "1002"],
                                    "Product": ["Milk", "Bread", "Eggs"]}))
     with raw_tabs[1]:
