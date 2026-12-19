@@ -61,7 +61,8 @@ def test_initial_welcome_does_not_load_sample(monkeypatch):
     assert not app.exception and not app.metric and not app.get("plotly_chart")
     assert "basketiq_prepared" not in app.session_state
     assert any("Make every basket" in html.value and "Discover Patterns. Unlock Insights." in html.value for html in app.html)
-    assert not app.file_uploader and app.button(key="landing_launch_hero")
+    assert not app.file_uploader and app.button(key="landing_launch_hero").label == "Upload Dataset"
+    assert app.button(key="landing_explore_sample").label == "Explore Sample Dataset"
     app.button(key="landing_launch_hero").click().run()
     assert sum("Understand what shoppers buy together" in html.value for html in app.html) == 1
     assert len(app.file_uploader) == 1
@@ -84,7 +85,7 @@ def test_landing_navigation_preserves_workspace_dataset_and_page():
     app.button(key="workspace_home").click().run()
     assert app.session_state["basketiq_view"] == "landing"
     assert app.session_state["basketiq_prepared"][1] is prepared
-    app.button(key="landing_launch_hero").click().run()
+    app.button(key="landing_launch_nav").click().run()
     assert app.radio(key="navigation").value == "Association Rules"
     assert app.session_state["basketiq_prepared"][1] is prepared
 
@@ -99,6 +100,39 @@ def test_landing_assets_are_responsive_theme_aware_and_reduce_motion_ready():
     assert "@media(max-width:760px)" in css
     assert "@media(prefers-reduced-motion:reduce)" in css
     assert "body:has(.biq-landing)" in landing_markup
+
+
+def test_landing_feature_actions_open_their_real_workspace_sections():
+    app = AppTest.from_file(APP).run(timeout=30)
+    feature_routes = {
+        "landing_feature_open_detect": "Dataset and Preprocessing",
+        "landing_feature_open_files": "Dataset and Preprocessing",
+        "landing_feature_open_eda": "Exploratory Data Analysis",
+        "landing_feature_open_itemsets": "Frequent Itemsets",
+        "landing_feature_open_rules": "Association Rules",
+        "landing_feature_open_insights": "Business Insights",
+        "landing_feature_open_visuals": "Exploratory Data Analysis",
+        "landing_feature_open_reports": "Business Insights",
+    }
+    for key, page in feature_routes.items():
+        app = AppTest.from_file(APP).run(timeout=30)
+        assert app.button(key=key), f"Missing real workspace action: {key}"
+        app.button(key=key).click().run(timeout=30)
+        assert not app.exception
+        assert app.session_state["basketiq_view"] == "workspace"
+        assert app.radio(key="navigation").value == page
+        assert app.session_state.get("basketiq_prepared") is None
+
+
+def test_landing_sample_action_loads_only_when_requested():
+    app = AppTest.from_file(APP).run(timeout=30)
+    assert app.session_state.get("basketiq_prepared") is None
+    app.button(key="landing_explore_sample").click().run(timeout=30)
+    assert not app.exception
+    assert app.session_state["basketiq_view"] == "workspace"
+    assert app.radio(key="navigation").value == "Overview"
+    assert app.session_state.get("dataset_source") == "sample"
+    assert app.session_state["basketiq_prepared"][1].filename == "groceries.csv"
 
 
 def test_breadbasket_upload_autodetects_transaction_item_and_prepares():

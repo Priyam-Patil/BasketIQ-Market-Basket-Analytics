@@ -18,7 +18,7 @@ def setup_page():
     st.session_state.setdefault("basketiq_view", "landing")
     st.session_state.setdefault("basketiq_theme", "dark" if st.query_params.get("theme") == "dark" else "light")
     initial_sidebar = "collapsed" if st.session_state["basketiq_view"] == "landing" else "auto"
-    st.set_page_config(page_title="BasketIQ – Market Basket Analytics", page_icon=str(ASSETS / "favicon.png"), layout="wide", initial_sidebar_state=initial_sidebar)
+    st.set_page_config(page_title="BasketIQ — Market Basket Analytics", page_icon=str(ASSETS / "favicon.png"), layout="wide", initial_sidebar_state=initial_sidebar)
     st.html(f"<style>{(ASSETS / 'styles.css').read_text(encoding='utf-8')}</style>")
     if st.session_state["basketiq_theme"] == "dark":
         st.html("<style>" + _dark_theme_css() + "</style>")

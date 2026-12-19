@@ -15,9 +15,13 @@ Developed as part of my **Data Analyst Internship at Codec Technologies**.
 | Resource | Link |
 |---|---|
 | Live Application | [Explore BasketIQ](https://basketiq.streamlit.app/) |
-| GitHub Repository | [Source Code](https://github.com/Priyam-Patil/Market-Basket-Analysis) |
+| GitHub Repository | [Source Code](https://github.com/Priyam-Patil/BasketIQ-Market-Basket-Analytics) |
 
 ## Project Overview
+
+BasketIQ opens with a product landing page and an empty analytics workspace. Upload a CSV or Excel transaction file to begin, or choose the optional groceries sample. The landing page never loads sample data or displays made-up analytics automatically.
+
+The landing page provides working actions for upload and sample exploration. Its feature links open the matching data, EDA, itemset, association-rule, or business-insight workspace directly. Dataset preparation and analysis remain session-local.
 
 BasketIQ transforms transactional data into meaningful purchasing insights using market basket analysis and association rule mining.
 
@@ -36,6 +40,7 @@ The platform helps businesses understand customer buying behavior, identify freq
 - Product recommendations and business insights.
 - CSV, Excel and PDF report downloads.
 - Responsive interface with Light and Dark themes.
+- Session-local handling of uploaded datasets and analysis results.
 
 ## Analytical Methodology
 
@@ -61,9 +66,25 @@ The platform helps businesses understand customer buying behavior, identify freq
 
 ## Screenshots
 
-| Light mode | Dark mode |
+| Landing page — light | Landing page — dark |
+|---|---|
+| ![BasketIQ landing page in light mode](docs/screenshots/landing-light.png) | ![BasketIQ landing page in dark mode](docs/screenshots/landing-dark.png) |
+
+| Overview — light | Overview — dark |
 |---|---|
 | ![Overview in light mode](docs/screenshots/light-overview.png) | ![Overview in dark mode](docs/screenshots/dark-overview.png) |
+
+| Dataset preparation | Exploratory analysis |
+|---|---|
+| ![Dataset and preprocessing workspace](docs/screenshots/dataset.png) | ![Exploratory analysis workspace](docs/screenshots/exploratory-analysis.png) |
+
+| Frequent itemsets | Association rules |
+|---|---|
+| ![Frequent itemsets workspace](docs/screenshots/frequent-itemsets.png) | ![Association rules workspace](docs/screenshots/association-rules.png) |
+
+| Business insights | |
+|---|---|
+| ![Business insights workspace](docs/screenshots/business-insights.png) | |
 
 ## Sample dataset and attribution
 
@@ -73,7 +94,7 @@ Requested citation: Hahsler, Hornik and Reutterer (2006), *Implications of proba
 
 ## Testing
 
-Run `python -m pytest -q` in the project environment. The latest local audit passed **245 tests**. Browser verification covered dataset selection, analysis, downloads, and independent sessions.
+Run `python -m pytest -q` in the project environment. The latest full local regression run passed **247 tests**. Browser verification covered the landing actions, all six workspaces, dataset selection, analysis, downloads, responsive layouts, and independent sessions.
 
 ## Business Applications
 
@@ -88,8 +109,8 @@ Run `python -m pytest -q` in the project environment. The latest local audit pas
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Priyam-Patil/Market-Basket-Analysis.git
-cd Market-Basket-Analysis
+git clone https://github.com/Priyam-Patil/BasketIQ-Market-Basket-Analytics.git
+cd BasketIQ-Market-Basket-Analytics
 ```
 
 ### 2. Install Dependencies

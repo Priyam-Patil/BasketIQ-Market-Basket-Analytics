@@ -180,10 +180,7 @@ class BasketIQDocTemplate(BaseDocTemplate):
         canvas.line(self.leftMargin, 18*mm, A4[0]-self.rightMargin, 18*mm)
         canvas.setFillColor(TEAL)
         canvas.setFont("BasketIQVera-Bold", 7)
-        canvas.drawCentredString(A4[0]/2, 12*mm, "Market Basket Analysis")
-        canvas.setFillColor(MUTED)
-        canvas.setFont("BasketIQVera", 6.5)
-        canvas.drawCentredString(A4[0]/2, 8.5*mm, "Developed by Priyam Patil")
+        canvas.drawCentredString(A4[0]/2, 11*mm, "BasketIQ — Market Basket Analytics")
         canvas.drawRightString(A4[0]-self.rightMargin, 12*mm, f"Page {doc.page}")
         canvas.restoreState()
 
@@ -196,7 +193,7 @@ def generate_pdf_report(bundle, mining_result=None) -> bytes:
     styles = _styles()
     buffer = BytesIO()
     doc = BasketIQDocTemplate(buffer, pagesize=A4, rightMargin=16*mm, leftMargin=16*mm,
-                              topMargin=29*mm, bottomMargin=24*mm, title="BasketIQ Market Basket Analytics Report",
+                              topMargin=29*mm, bottomMargin=24*mm, title="BasketIQ — Market Basket Analytics",
                               author="BasketIQ")
     story = [Spacer(1, 2*mm), _paragraph("Market Basket Analytics Report", styles["title"]),
              _paragraph("Discover Patterns. Unlock Insights.", styles["subtitle"])]
