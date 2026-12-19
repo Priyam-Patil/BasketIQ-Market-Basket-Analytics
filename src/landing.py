@@ -17,6 +17,9 @@ def enter_workspace(page=None, source=None):
     if page not in PAGES:
         page = "Overview"
     st.session_state["basketiq_navigation"] = page
+    # Keep the existing sidebar radio widget in sync when a feature action
+    # switches workspaces after the user has already visited the workspace.
+    st.session_state["navigation"] = page
     if source is not None:
         select_dataset_source(source)
     st.session_state["basketiq_view"] = "workspace"
@@ -33,16 +36,18 @@ def render_landing():
       body:has(.biq-landing) [data-testid="stSidebarCollapsedControl"],
       body:has(.biq-landing) [data-testid="stLogo"],
       body:has(.biq-landing) [data-testid="stHeaderLogoContainer"] { display:none!important; }
-      body:has(.biq-landing) [data-testid="stMainBlockContainer"] { max-width:1440px; padding-top:4.25rem; }
+      body:has(.biq-landing) [data-testid="stMainBlockContainer"] { max-width:1440px; padding-top:4.1rem; }
     </style>
     """)
 
-    nav, launch = st.columns([3, 1], vertical_alignment="center")
+    nav_space, nav, launch = st.columns([1, 2, 1], vertical_alignment="center")
+    with nav_space:
+        st.empty()
     with nav:
         st.html('<div class="biq-landing-nav" aria-label="Landing page navigation"><a href="#home">Home</a><a href="#features">Features</a><a href="#how-it-works">How It Works</a></div>')
     with launch:
-        st.button("Workspace", key="landing_launch_nav", type="primary",
-                  icon=":material/arrow_forward:", on_click=enter_workspace, width="stretch")
+        st.button("Launch Workspace", key="landing_launch_nav", type="primary",
+                  icon=":material/arrow_forward:", on_click=enter_workspace, width="content")
 
     artwork = base64.b64encode(LANDING_ART.read_bytes()).decode("ascii")
     st.html(f"""
@@ -50,8 +55,8 @@ def render_landing():
       <section class="biq-hero" aria-labelledby="biq-hero-title">
         <div class="biq-hero-copy">
           <div class="biq-kicker"><span></span> Discover Patterns. Unlock Insights.</div>
-          <h1 id="biq-hero-title">Make every basket<br><em>tell a clearer story.</em></h1>
-          <p class="biq-hero-lede">Turn transaction data into a practical view of what is purchased together, where products connect, and which ideas are worth exploring.</p>
+          <h1 id="biq-hero-title">Discover product relationships.<br><em>Drive smarter retail decisions.</em></h1>
+          <p class="biq-hero-lede">Explore what appears together in transaction data, understand the strength of those relationships, and find evidence-based ideas to test.</p>
           <div class="biq-hero-note">For retail, hospitality, ecommerce, and other transaction-based data.</div>
         </div>
         <div class="biq-hero-art" role="img" aria-label="Illustration of baskets, product relationships, and an analytics chart">
@@ -62,15 +67,16 @@ def render_landing():
       </section>
     </main>
     """)
-    left, right = st.columns([1, 1], gap="small")
-    with left:
-        st.button("Upload Dataset", key="landing_launch_hero", type="primary",
-                  icon=":material/upload_file:", on_click=enter_workspace,
-                  args=("Overview",), width="stretch")
-    with right:
-        st.button("Explore Sample Dataset", key="landing_explore_sample", type="secondary",
-                  icon=":material/dataset:", on_click=enter_workspace,
-                  args=("Overview", "sample"), width="stretch")
+    with st.container(key="landing_hero_actions"):
+        left, right = st.columns([1, 1], gap="small")
+        with left:
+            st.button("Upload Dataset", key="landing_launch_hero", type="primary",
+                      icon=":material/upload_file:", on_click=enter_workspace,
+                      args=("Overview",), width="stretch")
+        with right:
+            st.button("Explore Sample Dataset", key="landing_explore_sample", type="secondary",
+                      icon=":material/dataset:", on_click=enter_workspace,
+                      args=("Overview", "sample"), width="stretch")
     st.html('<div class="biq-hero-upload-note">CSV or Excel (.xlsx) · Up to 20 MB · Your uploaded data stays in your session</div>')
     st.html('<a class="biq-secondary-action biq-explore-all" href="#features">Explore All Features <span aria-hidden="true">↓</span></a>')
 
@@ -82,18 +88,22 @@ def render_landing():
     """)
 
     features = (
-        ("detect", "teal", "↗", "Intelligent dataset detection", "Recognize likely transaction and product fields, with a clear manual check when headers are ambiguous.", "Dataset and Preprocessing", "Open data settings"),
-        ("files", "cyan", "▤", "CSV and Excel processing", "Prepare a CSV or workbook worksheet, review cleaning, and confirm how baskets are grouped.", "Dataset and Preprocessing", "Open data settings"),
-        ("eda", "blue", "⌁", "Exploratory analysis", "Understand product reach, basket sizes, and purchasing frequency with interactive charts.", "Exploratory Data Analysis", "Explore patterns"),
-        ("itemsets", "violet", "◈", "Frequent itemsets", "Find combinations that appear together often using configurable Apriori support thresholds.", "Frequent Itemsets", "View itemsets"),
-        ("rules", "amber", "⇢", "Association rules", "Explore directional product relationships through support, confidence, and lift.", "Association Rules", "Explore rules"),
-        ("insights", "emerald", "✧", "Business insights", "Turn observed co-purchases into practical ideas for cross-selling, placement, and bundles to test.", "Business Insights", "View insights"),
-        ("visuals", "indigo", "▥", "Adaptive visualizations", "Explore dataset-driven charts that respond to product counts and the shape of your data.", "Exploratory Data Analysis", "Explore charts"),
-        ("reports", "rose", "⇩", "Useful reports", "Export analytical results in CSV, Excel, or PDF for further review and sharing.", "Business Insights", "Open reports"),
+        ("detect", "teal", "↗", "Dataset detection and validation", "Identify likely transaction and product fields, validate the source, and flag ambiguous mappings for review.", "Dataset and Preprocessing", "Review dataset"),
+        ("clean", "cyan", "▤", "Data cleaning and preparation", "Review removed blanks and duplicate basket-product rows before analysis.", "Dataset and Preprocessing", "Review preparation"),
+        ("eda", "blue", "⌁", "Exploratory data analysis", "Understand product frequency, basket composition, and product reach with interactive charts.", "Exploratory Data Analysis", "Explore patterns"),
+        ("itemsets", "violet", "◈", "Frequent itemset mining", "Find combinations that appear together often using configurable Apriori support thresholds.", "Frequent Itemsets", "View itemsets"),
+        ("rules", "amber", "⇢", "Association rule analysis", "Explore directed product relationships through support, confidence, and lift.", "Association Rules", "Explore rules"),
+        ("metrics", "indigo", "∑", "Support, confidence, and lift", "Compare rule frequency, conditional co-occurrence, and association strength with clear metric definitions.", "Association Rules", "Understand rules"),
+        ("relationships", "cyan", "⌘", "Product relationships", "Inspect observed connections between products without implying that association proves cause.", "Association Rules", "View relationships"),
+        ("crosssell", "emerald", "✧", "Cross-selling opportunities", "Find positively associated product suggestions grounded in observed transaction rules.", "Business Insights", "Explore cross-selling"),
+        ("bundles", "rose", "◫", "Product bundling", "Review frequent combinations as bundle ideas for business experimentation.", "Business Insights", "Explore bundles"),
+        ("placement", "violet", "⇄", "Placement and promotions", "Use co-purchase patterns to identify placement and promotion ideas worth testing.", "Business Insights", "Explore opportunities"),
+        ("recommendations", "teal", "✓", "Business recommendations", "Review actions alongside their observed transaction evidence and limitations.", "Business Insights", "View recommendations"),
+        ("reports", "amber", "⇩", "CSV, Excel, and PDF reports", "Export dataset-specific analysis, with complete metrics available in the reports.", "Business Insights", "Open reports"),
     )
-    for row_start in range(0, len(features), 2):
-        columns = st.columns(2, gap="small")
-        for col, feature in zip(columns, features[row_start:row_start + 2]):
+    for row_start in range(0, len(features), 3):
+        columns = st.columns(3, gap="small")
+        for col, feature in zip(columns, features[row_start:row_start + 3]):
             key, tone, icon, title, description, page, action = feature
             with col:
                 with st.container(key=f"landing_feature_{key}"):
@@ -126,7 +136,8 @@ def render_landing():
     <section class="biq-landing-cta"><span class="biq-section-label">Start with your data</span><h2>Find the patterns inside your transactions.</h2><p>Bring a dataset you are ready to explore. Uploaded datasets and results remain in your application session.</p></section>
     """)
 
-    st.button("Upload Dataset", key="landing_launch_bottom", type="primary",
-              icon=":material/upload_file:", on_click=enter_workspace,
-              args=("Overview",), width="stretch")
+    with st.container(key="landing_bottom_action"):
+        st.button("Upload Dataset", key="landing_launch_bottom", type="primary",
+                  icon=":material/upload_file:", on_click=enter_workspace,
+                  args=("Overview",), width="stretch")
     return True

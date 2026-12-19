@@ -21,7 +21,7 @@ Developed as part of my **Data Analyst Internship at Codec Technologies**.
 
 BasketIQ opens with a product landing page and an empty analytics workspace. Upload a CSV or Excel transaction file to begin, or choose the optional groceries sample. The landing page never loads sample data or displays made-up analytics automatically.
 
-The landing page provides working actions for upload and sample exploration. Its feature links open the matching data, EDA, itemset, association-rule, or business-insight workspace directly. Dataset preparation and analysis remain session-local.
+The landing page centers the product introduction and data actions, then groups its implemented capabilities into a compact feature directory. Each feature action opens the relevant data, EDA, itemset, association-rule, or business-insight workspace directly. The five-step workflow is Upload → Prepare → Analyze → Discover → Export. Dataset preparation and analysis remain session-local.
 
 BasketIQ transforms transactional data into meaningful purchasing insights using market basket analysis and association rule mining.
 
@@ -41,6 +41,8 @@ The platform helps businesses understand customer buying behavior, identify freq
 - CSV, Excel and PDF report downloads.
 - Responsive interface with Light and Dark themes.
 - Session-local handling of uploaded datasets and analysis results.
+
+The landing feature directory includes dataset detection and validation, cleaning and preparation, exploratory analysis, frequent itemsets, association rules and their metrics, product relationships, cross-selling, bundles, placement and promotion ideas, business recommendations, and CSV/Excel/PDF reports.
 
 ## Analytical Methodology
 
@@ -94,7 +96,7 @@ Requested citation: Hahsler, Hornik and Reutterer (2006), *Implications of proba
 
 ## Testing
 
-Run `python -m pytest -q` in the project environment. The latest full local regression run passed **247 tests**. Browser verification covered the landing actions, all six workspaces, dataset selection, analysis, downloads, responsive layouts, and independent sessions.
+Run `python -m pytest -q` in the project environment. The latest full local regression run passed **248 tests**. Fresh browser verification covered every landing feature action, all six workspaces, dataset selection, analysis, downloads, responsive layouts, and independent sessions. The latest responsive pass covered 307 checks and 98 screenshots across Light/Dark modes and viewports from 320px mobile through desktop.
 
 ## Business Applications
 
